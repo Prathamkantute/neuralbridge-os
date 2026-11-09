@@ -9,6 +9,7 @@ import { emit } from "../events";
 import type { AgentConfig, AgentName, CallInput, CallResult, Progress } from "./types";
 import { chooseModel, modelKey, tryInOrder, type DataClass, type RoutePlan, type RoutingPolicy } from "./router";
 import { logRoute, recentHealth, recordHealth } from "./health";
+import { staffFor } from "../org-store";
 
 export type RunContext = {
   projectId?: string | null;
@@ -29,6 +30,8 @@ export type RunContext = {
   startedBy?: "ceo" | "system";
   /** Test connection: this agent's own model only, ignoring rest periods. */
   test?: boolean;
+  /** The HQ employee doing this work (config/org.json). Default: the agent's primary employee. */
+  employee?: string;
 };
 
 function callProvider(cfg: AgentConfig, input: CallInput): Promise<CallResult> {
@@ -137,6 +140,16 @@ export async function callAgent(
   ctx: RunContext,
 ): Promise<CallResult & { runId: string; outputPath: string; downgraded: boolean }> {
   const cfg = agentConfig(agent);
+  // You can pause an employee on the Company page; a paused employee takes no new work. If the company
+  // file cannot be read, nothing runs (fail closed) rather than ignoring a pause.
+  let staff: Awaited<ReturnType<typeof staffFor>>;
+  try {
+    staff = await staffFor(agent, ctx.employee ?? null);
+  } catch (e) {
+    throw new Error(`The ${agent} agent cannot run: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  if (ctx.employee && !staff) throw new Error(`The ${agent} agent cannot run: there is no employee "${ctx.employee}" in config/org.json.`);
+  if (staff?.paused) throw new Error(`The ${agent} agent cannot run: ${staff.title} is paused by you. Resume them on the Company page.`);
   const system = agentPrompt(cfg) + (ctx.extraSystem ? `\n\n${ctx.extraSystem}` : "");
   const mock = isMockMode();
   const route = mock
@@ -170,7 +183,7 @@ export async function callAgent(
   );
 
   const base = { agent, runId: id, taskId: ctx.taskId ?? null, documentId: ctx.documentId ?? null, projectId: ctx.projectId ?? null };
-  await emit({ ...base, type: "run_started", detail: { provider, model, label: ctx.label ?? "", step: ctx.stepIndex ?? null } });
+  await emit({ ...base, type: "run_started", detail: { provider, model, label: ctx.label ?? "", step: ctx.stepIndex ?? null, employee: staff?.id ?? null } });
   const progress = progressEmitter({ ...base, type: "output_chunk" });
 
   const started = Date.now();

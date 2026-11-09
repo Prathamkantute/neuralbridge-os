@@ -26,7 +26,7 @@ import { drawChair, drawItem } from "./draw-furniture";
 import { clockHands, drawRoom, wallItemDraw, wallItemOutline, wallSegmentOutline } from "./draw-room";
 import { alpha, ellipse, poly, roundRect, type Ctx } from "./paint";
 
-export type EngineAgent = { name: string; label: string; color: string };
+export type EngineAgent = { name: string; label: string; color: string; badge?: string; note?: string };
 
 export type Tool =
   | { kind: "select" }
@@ -57,6 +57,9 @@ type Actor = {
   id: string;
   label: string;
   color: string;
+  badge?: string;
+  /** Shown in the name tag instead of a status, e.g. "Not active yet". Never shown while the agent is busy. */
+  note?: string;
   person: boolean;
   x: number;
   y: number;
@@ -224,7 +227,9 @@ export class StudioEngine {
       if (cur) {
         cur.label = a.label;
         cur.color = a.color;
-      } else this.actors.set(a.name, mk(a.name, a.label, a.color, false));
+        cur.badge = a.badge;
+        cur.note = a.note;
+      } else this.actors.set(a.name, { ...mk(a.name, a.label, a.color, false), badge: a.badge, note: a.note });
     }
   }
 
@@ -926,6 +931,8 @@ export class StudioEngine {
     } else {
       const st = this.stations[a.id];
       const quiet = this.quiet(a.id) != null;
+      // A role that is not active yet is drawn see-through while idle, so it never passes for working staff.
+      if (a.note && (st?.status ?? "idle") === "idle") ctx.globalAlpha *= 0.55;
       drawRobot(ctx, p.x, p.y, {
         color: a.color,
         status: st?.status ?? "idle",
@@ -937,6 +944,7 @@ export class StudioEngine {
         blink: this.t > a.blinkAt - 0.12 && !quiet,
         t: quiet ? 0 : this.t,
         still: quiet || this.reduce,
+        badge: a.badge,
       });
     }
     ctx.globalAlpha = 1;
@@ -1043,6 +1051,7 @@ export class StudioEngine {
         const s = st?.status ?? "idle";
         tone = s;
         status = { idle: "", thinking: "Thinking", working: "Working", done: "Finished", failed: "Failed" }[s];
+        if (s === "idle" && a.note) status = a.note;
         if (s === "thinking" || s === "working") {
           const e = elapsedText(st?.startedAt ?? null, Date.now());
           if (e) status += ` · ${e}`;

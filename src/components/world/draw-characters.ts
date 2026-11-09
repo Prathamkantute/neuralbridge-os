@@ -28,6 +28,8 @@ export type RobotPose = {
   t: number;
   /** Frozen when the agent has gone quiet. */
   still: boolean;
+  /** Department code shown on the chest, e.g. "EN". */
+  badge?: string;
 };
 
 const RING: Record<StationStatus, string> = { idle: CREAM, thinking: "#ffd25e", working: "#ffd25e", done: "#6cc28a", failed: "#ef6b5b" };
@@ -118,6 +120,15 @@ export function drawRobot(ctx: Ctx, x: number, y: number, p: RobotPose) {
   }
   if (!p.back) drawArms();
   if (p.arms === "carry" && !p.back) paper(ctx, 0, -20);
+  if (p.badge && !p.back) {
+    // Department badge on the chest: a small cream plate with the code.
+    roundRect(ctx, -7, -14.5, 14, 6.5, 2, alpha(CREAM, 0.92));
+    ctx.fillStyle = NAVY;
+    ctx.font = "bold 5px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(p.badge.slice(0, 2), 0, -11.2);
+  }
 
   // Head
   const hx = 0;

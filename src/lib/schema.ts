@@ -183,7 +183,16 @@ export const SCHEMA: string[] = [
     est_cost_micro INTEGER
   )`,
   `CREATE INDEX IF NOT EXISTS idx_route_run ON route_decisions(run_id)`,
-  ...["provider_health", "route_decisions"].flatMap((t) => [
+  // HQ: you pausing or resuming an employee. The latest row per employee is its status.
+  `CREATE TABLE IF NOT EXISTS employee_status_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    employee TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('paused','active')),
+    by_name TEXT NOT NULL,
+    reason TEXT
+  )`,
+  ...["provider_health", "route_decisions", "employee_status_log"].flatMap((t) => [
     `CREATE TRIGGER IF NOT EXISTS no_update_${t} BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only.'); END`,
     `CREATE TRIGGER IF NOT EXISTS no_delete_${t} BEFORE DELETE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only.'); END`,
   ]),

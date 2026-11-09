@@ -238,7 +238,11 @@ type Draft = { items: FloorItem[]; wallItems: WallItem[]; seats: Record<string, 
  * The office everyone starts with. Five areas: 1 Plan, 2 Work, 3 Check, the lounge (pets live here) and your office.
  * Every agent gets a desk; extra agents get extra desks.
  */
-export function defaultLayout(agents: string[]): Layout {
+/**
+ * The starting office. With opts (an HQ floor): the floor name goes on the work-area sign and the floor's
+ * manager gets the planning desk.
+ */
+export function defaultLayout(agents: string[], opts: { title?: string; planner?: string } = {}): Layout {
   const cols = 24;
   const rows = 18;
   const floor = new Array<string>(cols * rows).fill("tile_white");
@@ -293,7 +297,7 @@ export function defaultLayout(agents: string[]): Layout {
   add("water", 16, 0);
   add("plant_round", 16, 4);
   add("plant_tall", 7, 7);
-  add("sign", 10, 7, { text: "2 Work", color: 1 });
+  add("sign", 10, 7, { text: (opts.title ?? "2 Work").slice(0, 24), color: 1 });
 
   // 3 Check
   add("register_shelf", 18, 0);
@@ -333,9 +337,10 @@ export function defaultLayout(agents: string[]): Layout {
 
   // Desks for everyone.
   d.seats[YOU] = yourDesk;
-  if (agents.includes("orchestrator")) d.seats.orchestrator = planDesk;
+  const planner = opts.planner && agents.includes(opts.planner) ? opts.planner : agents.includes("orchestrator") ? "orchestrator" : null;
+  if (planner) d.seats[planner] = planDesk;
   const order = ["drafter", "researcher", "coder"];
-  const workers = agents.filter((a) => a !== "orchestrator" && a !== YOU && !a.includes("checker")).sort((a, b) => rank(order, a) - rank(order, b));
+  const workers = agents.filter((a) => a !== planner && a !== YOU && !a.includes("checker")).sort((a, b) => rank(order, a) - rank(order, b));
   const checkers = agents.filter((a) => a.includes("checker")).sort((a, b) => rank(["checker", "cross_checker"], a) - rank(["checker", "cross_checker"], b));
   const extraWork: [number, number][] = [[10, 10], [10, 14], [12, 17]];
   workers.forEach((a, i) => {

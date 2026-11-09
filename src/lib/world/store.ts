@@ -6,8 +6,9 @@ import { parseLayout, type Layout } from "./layout";
 export const MAX_LAYOUT_BYTES = 300_000;
 
 /** Whose studio this is. Today it is the person running the app; with logins it becomes the signed-in person. */
-export function studioOwner(): string {
-  return operator();
+export function studioOwner(floor?: number | null): string {
+  // Each HQ floor is its own office, saved separately for the same person.
+  return floor ? `${operator()}#floor-${floor}` : operator();
 }
 
 /** The saved studio for this person, or null if they have not saved one (they get the starting office). */
