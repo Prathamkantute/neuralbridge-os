@@ -1,0 +1,15 @@
+{
+  "client": { "name": "Example Client", "contact_name": "Owner name", "contact_email": "owner@example.com" },
+  "project": { "name": "Example project", "summary": "One line on what the client wants" },
+  "entries": [
+    { "type": "CF", "text": "What the client told you.", "source": "Who said it, how, when" },
+    { "type": "AS", "text": "What you are assuming.", "source": "Our assumption", "consequence": "What changes if it is wrong" },
+    { "type": "OD", "text": "A decision the client still has to make.", "source": "Where it came up" },
+    { "type": "DEP", "text": "Something the client owes you.", "source": "Where it was agreed", "owner": "Client person", "blocks": "What it blocks" },
+    { "type": "RISK", "text": "A concrete thing that could go wrong.", "source": "Your analysis", "owner": "Who handles it" }
+  ],
+  "parameters": [
+    { "name": "warranty_days", "value": "60", "source": "Agreed by client on call, date" }
+  ],
+  "files": []
+}

@@ -1,0 +1,282 @@
+{
+  "_readme": "The stages every project moves through, in order, and the checklist for each stage. Edit the text or add manual items freely. 'check' decides how an item is ticked: manual = you tick it; anything else is worked out by the app from real records (documents, gates, register, quotes, invoices). Gate items can never be skipped: a gate needs a written client approval. 'docs' lists the document types that belong to a stage; the document library groups by it. 'after_delivery' is the 'Change or fix' stage: a completed project is reopened into it when the client asks for a change or reports a problem, and returns to Completed when its checklist is done. 'doc_approved_since' and 'invoice_issued_since' count only what happened after the project entered the stage. Manual ticks also count only from the latest time the project entered that stage.",
+  "stages": [
+    {
+      "id": "lead",
+      "name": "Lead",
+      "goal": "Decide whether this is worth pursuing.",
+      "docs": [],
+      "checklist": [
+        {
+          "id": "contact",
+          "text": "Named contact person with email recorded on the client",
+          "check": "client_contact"
+        },
+        {
+          "id": "problem",
+          "text": "The client's problem written in the register (at least one confirmed fact)",
+          "check": "register_has:CF"
+        },
+        {
+          "id": "estimate",
+          "text": "Rough deal value entered (or marked unknown)",
+          "check": "estimate_set",
+          "required": false
+        },
+        {
+          "id": "fit",
+          "text": "Decided this is a fit for NeuralBridge",
+          "check": "manual"
+        }
+      ]
+    },
+    {
+      "id": "discovery",
+      "name": "Discovery",
+      "goal": "Understand the problem well enough to write a bounded proposal.",
+      "docs": [
+        "meeting-notes"
+      ],
+      "checklist": [
+        {
+          "id": "notes",
+          "text": "Discovery call held and meeting notes saved",
+          "check": "doc_exists:meeting-notes"
+        },
+        {
+          "id": "facts",
+          "text": "What the client said is in the register, with sources",
+          "check": "manual"
+        },
+        {
+          "id": "questions",
+          "text": "Open questions logged as open decisions (OD) for the client",
+          "check": "manual"
+        },
+        {
+          "id": "budget",
+          "text": "Budget range and timing heard from the client (in the register)",
+          "check": "manual",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "proposal",
+      "name": "Proposal",
+      "goal": "Send a checked proposal and a priced quote.",
+      "docs": [
+        "proposal"
+      ],
+      "checklist": [
+        {
+          "id": "proposal",
+          "text": "Proposal approved in the app (client ready or override)",
+          "check": "doc_approved:proposal"
+        },
+        {
+          "id": "quote",
+          "text": "Quote issued",
+          "check": "quote_sent"
+        },
+        {
+          "id": "accepted",
+          "text": "Client accepted the quote in writing",
+          "check": "quote_accepted"
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "name": "Contract",
+      "goal": "Agree the legal and commercial terms before any delivery work.",
+      "docs": [
+        "master-services-agreement",
+        "sow",
+        "commercial-schedule"
+      ],
+      "checklist": [
+        {
+          "id": "msa",
+          "text": "Master services agreement approved",
+          "check": "doc_approved:master-services-agreement",
+          "required": false
+        },
+        {
+          "id": "sow",
+          "text": "Statement of work approved",
+          "check": "doc_approved:sow"
+        },
+        {
+          "id": "signed",
+          "text": "Signed copies received and uploaded to Files",
+          "check": "manual"
+        },
+        {
+          "id": "advance",
+          "text": "Advance invoice issued (if the terms ask for one)",
+          "check": "invoice_issued",
+          "required": false
+        },
+        {
+          "id": "g0",
+          "text": "Gate G0 cleared: engagement defined",
+          "check": "gate:G0"
+        }
+      ]
+    },
+    {
+      "id": "requirements",
+      "name": "Requirements",
+      "goal": "Get written answers to everything that blocks this increment.",
+      "docs": [
+        "requirements-schedule"
+      ],
+      "checklist": [
+        {
+          "id": "schedule",
+          "text": "Requirements schedule approved",
+          "check": "doc_approved:requirements-schedule"
+        },
+        {
+          "id": "no_open",
+          "text": "No open client decisions left in the register",
+          "check": "register_no_open:OD"
+        },
+        {
+          "id": "g1",
+          "text": "Gate G1 cleared: requirements baselined",
+          "check": "gate:G1"
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "name": "Design",
+      "goal": "Agree screens, architecture, data model and integrations before building.",
+      "docs": [],
+      "checklist": [
+        {
+          "id": "design_done",
+          "text": "Design shared with the client",
+          "check": "manual"
+        },
+        {
+          "id": "g2",
+          "text": "Gate G2 cleared: design approved",
+          "check": "gate:G2"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "name": "Build and test",
+      "goal": "Build only the signed scope, test it, and pass client testing.",
+      "docs": [
+        "change-request"
+      ],
+      "checklist": [
+        {
+          "id": "built",
+          "text": "Built and tested against the signed requirements",
+          "check": "manual"
+        },
+        {
+          "id": "changes",
+          "text": "Every scope change has an approved change request",
+          "check": "manual"
+        },
+        {
+          "id": "g3",
+          "text": "Gate G3 cleared: increment accepted (UAT signed)",
+          "check": "gate:G3"
+        }
+      ]
+    },
+    {
+      "id": "pilot",
+      "name": "Pilot",
+      "goal": "Run on real data and reconcile against the client's manual numbers.",
+      "docs": [],
+      "checklist": [
+        {
+          "id": "g4",
+          "text": "Gate G4 cleared: pilot validated (or written note that no pilot is in scope)",
+          "check": "gate:G4"
+        }
+      ]
+    },
+    {
+      "id": "handover",
+      "name": "Handover",
+      "goal": "Hand over documentation, training and source, and get paid.",
+      "docs": [
+        "handover"
+      ],
+      "checklist": [
+        {
+          "id": "handover_doc",
+          "text": "Handover document approved",
+          "check": "doc_approved:handover"
+        },
+        {
+          "id": "g5",
+          "text": "Gate G5 cleared: release and handover",
+          "check": "gate:G5"
+        },
+        {
+          "id": "paid",
+          "text": "Every issued invoice is fully paid",
+          "check": "invoices_paid"
+        }
+      ]
+    },
+    {
+      "id": "completed",
+      "name": "Completed",
+      "goal": "Delivered and paid.",
+      "docs": [],
+      "checklist": []
+    }
+  ],
+  "after_delivery": {
+    "id": "change",
+    "name": "Change or fix",
+    "goal": "Agree, build, test and hand back one change or fix to work already delivered.",
+    "docs": [],
+    "checklist": [
+      {
+        "id": "recorded",
+        "text": "What the client asked for is in the register, with who asked and when",
+        "check": "manual"
+      },
+      {
+        "id": "classified",
+        "text": "Decided in writing: a defect (fixed free) or a change (new, billable work)",
+        "check": "manual"
+      },
+      {
+        "id": "cr",
+        "text": "Change request approved (for a change; not needed for a defect)",
+        "check": "doc_approved_since:change-request",
+        "required": false
+      },
+      {
+        "id": "built",
+        "text": "Built and tested",
+        "check": "manual"
+      },
+      {
+        "id": "accepted",
+        "text": "Client confirmed in writing that it works",
+        "check": "manual"
+      },
+      {
+        "id": "invoiced",
+        "text": "Invoice issued, if the change is billable",
+        "check": "invoice_issued_since",
+        "required": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "_readme": "Which model runs each agent. Change provider/model here; nothing else needs editing. Providers: anthropic (Claude API), claude-cli (your logged-in Claude Code), gemini, ollama (free, on this laptop), groq, openrouter, mistral, openai. Keys go in .env.local. The app refuses to run an agent whose model is null, whose key is missing, or whose provider may train on client information (see Settings). Model ids below were checked on each provider's official model page on 7 Oct 2026: gemini-3.8-flash (Google, stable), openai/gpt-oss-120b (Groq, production). For Ollama, set the model to a name shown by `ollama list` on this laptop. Add your own agent in Settings > Add an agent, or here with a prompt file in config/prompts/.",
+  "agents": {
+    "orchestrator": {
+      "description": "Breaks a task into steps and assigns each step to an agent.",
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "max_tokens": 4000,
+      "prompt": "prompts/orchestrator.md",
+      "label": "Orchestrator"
+    },
+    "drafter": {
+      "description": "Writes text (emails, notes, outlines, summaries, document sections) from the register and earlier step outputs. Never invents facts.",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 24000,
+      "prompt": "prompts/drafter.md",
+      "label": "Drafter"
+    },
+    "checker": {
+      "description": "Independently reviews an earlier step's output against the register and lists every problem. Use after any step whose output reaches a client or is built on.",
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "max_tokens": 10000,
+      "prompt": "prompts/checker.md",
+      "label": "Checker"
+    },
+    "cross_checker": {
+      "description": "Second, independent check of a document by a different AI company (Google). Runs automatically after the main check when it is set up. Not for writing.",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "max_tokens": 16000,
+      "prompt": "prompts/checker.md",
+      "label": "Second checker"
+    },
+    "researcher": {
+      "description": "Looks things up on the public web (vendor APIs, regulations, pricing pages, competitors) and cites every source. Its findings are not client facts.",
+      "provider": "claude-cli",
+      "model": null,
+      "prompt": "prompts/researcher.md",
+      "cli": {
+        "allowed_tools": "WebSearch,WebFetch,Read,Glob,Grep",
+        "permission_mode": "dontAsk",
+        "timeout_minutes": 15
+      },
+      "label": "Researcher"
+    },
+    "coder": {
+      "description": "Writes or edits code inside this project's workspace folder only. Cannot run shell commands or touch anything outside that folder.",
+      "provider": "claude-cli",
+      "model": null,
+      "prompt": "prompts/coder.md",
+      "cli": {
+        "allowed_tools": "Read,Edit,Write,Glob,Grep",
+        "permission_mode": "acceptEdits",
+        "timeout_minutes": 30
+      },
+      "label": "Coder"
+    },
+    "local_helper": {
+      "description": "Free and private: runs on this laptop with Ollama. For simple jobs only: tidy meeting notes, summarise a file, list action items, reword an email. Never contracts, prices or legal text.",
+      "provider": "ollama",
+      "model": null,
+      "max_tokens": 4000,
+      "prompt": "prompts/helper.md",
+      "label": "Local helper"
+    },
+    "quick_helper": {
+      "description": "Free and very fast (Groq). For quick, low-risk jobs: short summaries, lists of action items, rewording. Never contracts, prices or legal text.",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "max_tokens": 4000,
+      "prompt": "prompts/helper.md",
+      "label": "Quick helper"
+    }
+  },
+  "_pricing_readme": "USD per million tokens, per model id. Left empty on purpose: fill in from each provider's current price page. Until a price is set, runs show tokens only, never a guessed cost.",
+  "pricing_usd_per_million_tokens": {}
+}

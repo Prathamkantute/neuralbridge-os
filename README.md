@@ -1,0 +1,270 @@
+# NeuralBridge OS
+
+NeuralBridge's own workspace for client work. It runs on your laptop.
+
+- **Dashboard.** What needs you today: overdue follow-ups, overdue invoices, documents to approve, projects ready to move on. Pipeline value, invoiced, received and outstanding for the financial year.
+- **One workflow for every project.** Lead → Discovery → Proposal → Contract → Requirements → Design → Build and test → Pilot → Handover → Completed. Each stage has a checklist and a clear next step. Most items are ticked by the app from real records (documents, gates, quotes, invoices), not by hand.
+- **Pipeline.** Leads and deals are simply projects in the first four stages, with your estimated value.
+- **Quotes, invoices, payments, TDS.** Worked out by code in paise, numbered without gaps per financial year, frozen once issued. No AI touches money.
+- **Follow-ups.** Every promise to chase or reply, with a due date.
+- **Clients → Projects → Gates (G0–G5).** Every project lives in its own folder.
+- **Register.** The only source of agreed facts: confirmed facts, observations, assumptions, open decisions, dependencies and risks. Entries are never edited or deleted, only superseded or closed.
+- **Documents.** Master Services Agreement, Commercial Schedule (A), Requirements Schedule (B), Proposal, SOW, Change Request, Meeting Notes and Handover. They are drafted from the register, checked by rules plus one or two AI checkers from different companies, and approved by you. Every version is kept. Download as Word or PDF on the NeuralBridge letterhead.
+- **Standard clauses are never rewritten by AI.** Legal clauses marked "fixed" in a template are inserted word for word. The AI writes only the project-specific sections.
+- **Parameters.** Contract values such as warranty days or the liability cap are set once per project, with a source, and filled in everywhere.
+- **Agent tasks.** Give the orchestrator a job. It plans the steps, you approve the plan, then the Researcher, Drafter, Coder and Checker agents do the work.
+- **Agent Floor.** A live, animated view of every agent working, built only from real recorded events.
+- **Logs.** Every change and every AI call is recorded, with its full input and output saved to disk.
+
+## 1. Install (Windows, PowerShell)
+
+You need:
+- **Node.js 22 or newer**: <https://nodejs.org>
+- **Claude Code installed and logged in.** The Researcher and Coder agents use it. Check with `claude --version`.
+- **An Anthropic API key**, from the Claude Console. The Orchestrator, Drafter and Checker use it.
+- Optional: a **Gemini API key** (second checker), a free **Groq key** (quick helper), and **Ollama** (free local helper). See section 4.
+
+```powershell
+cd D:\NeuralBridge\NeuralBridge-OS
+npm install
+copy .env.example .env.local
+notepad .env.local        # set NB_OPERATOR and ANTHROPIC_API_KEY (and any optional keys)
+npm run build
+npm start
+```
+
+Open <http://127.0.0.1:3000>. The app only listens on your own machine.
+
+To try it without any API key, add `NB_MOCK_LLM=1` to `.env.local`. Every AI output will then be fake, and a red banner says so. Remove it for real work.
+
+After any change to `.env.local`, stop the app (Ctrl+C) and run `npm start` again.
+
+**After updating the code**, always run `npm install`, then `npm run build`, then `npm start`. Do not run `npm audit fix --force`: it downgrades the lint tool and breaks the build. The reported warnings are inside that development-only lint tool, not in the app.
+
+**First time after this update:** open **Settings → Business details** and fill in your legal name, address and state (and GSTIN and payment details if you have them). Invoices cannot be issued without them. Older projects show "No stage"; open each one and set where it is now.
+
+## 2. How to use it
+
+**The daily loop:** open the **Dashboard**, work down **Needs you now**, then open each active project's **Workflow** tab and do its **Next step**.
+
+1. **New client → New project or lead** (the **+ New** button, top right). Pick the stage it is at now; new leads start at Lead.
+2. **Register.** Record what the client told you. Each entry needs its source (who said it, how, when).
+   - Assumptions must say what changes if they are wrong.
+   - Dependencies must name an owner and what they block.
+   - If the client changes something, **supersede** the entry. Never retype it.
+3. **Documents → New document.** Pick the type. Paste a transcript or email as source material if you have one. The Drafter writes it, then two checks run on their own:
+   - **Rules check** (no AI, same result every time):
+     - every citation must exist and must not be superseded
+     - every required section must be present
+     - every number must appear in the register or source material
+     - no fabricated-proof phrases ("case study", "our clients")
+     - every `[TO CONFIRM]` and `{parameter}` is counted
+   - **Independent Checker** (a second, stronger model): reads every sentence against the register and flags unsupported claims, open decisions written as decided, unbounded promises and anything that could mislead.
+4. **Fix and redraft.** Add the missing facts to the register, then press **Redraft**. The Drafter gets the previous version plus every issue found. You can also edit the text yourself, which saves a new version and re-checks it.
+5. **Approve.**
+   - **Client-ready** is only possible when this exact version has 0 blocking items, 0 to-confirm items, the AI check ran, and the register has not changed since the check.
+   - Otherwise you can **override**, but only with a written reason. That reason is stored permanently.
+6. **Print / save PDF.** Register IDs are hidden on the printed copy. Unapproved versions print with a DRAFT mark.
+7. **Gates.** Record each gate only when you hold written approval from a named client person.
+8. **Move the project on.** On the **Workflow** tab, when every required checklist item is done, press **Move to <next stage>**. You can skip unfinished items only with a written reason (kept forever). Gates can never be skipped.
+
+**Contracts for a new client** (the usual order):
+1. Add the client's facts and open decisions to the register, or load them with an import file (section 2e).
+2. Set the parameters you have agreed on the **Documents** page (warranty days, liability cap and so on). Each value needs a source. Leave unknown ones unset; they stay visible as `{name}`.
+3. Draft the **Master Services Agreement**, the **Commercial Schedule (A)** and the **Requirements Schedule (B)**. You can paste an existing draft as source material.
+4. Fix and redraft until there are no blocking issues.
+5. Approve as a **discussion draft** to send for negotiation. This is allowed when nothing is blocking, even if items are still to be confirmed. It prints with a "FOR DISCUSSION" mark.
+6. Record what the client agrees in the register and parameters, redraft, and approve as **client-ready** for signing.
+7. Have an advocate review the agreement before signing. The templates are not legal advice and do not include an indemnity clause.
+
+Sentences marked **(NeuralBridge proposal)** are your offers, such as a staging plan. They count as pending until the client agrees.
+
+## 2a. Project workflow and pipeline
+
+- Stages and checklists are in `config/workflow.json`. Edit the wording or add manual items freely. Checks the app can work out itself: `client_contact`, `estimate_set`, `register_has:CF`, `register_no_open:OD`, `doc_exists:<type>`, `doc_approved:<type>` (client-ready or override only), `gate:G0`…`G5`, `quote_sent`, `quote_accepted`, `invoice_issued`, `invoices_paid`. Anything else is `manual` (you tick it).
+- **Pipeline** shows every project in Lead, Discovery, Proposal and Contract, with your estimated value and expected close date. Win rate counts won (past Contract) against lost.
+- **Mark as lost or stopped** needs a reason. A lost project can be reopened at any stage.
+- Every stage move, tick and skip is stored permanently and shown in **Stage history**.
+- A tick counts only for the current visit to a stage. If a project goes back and returns, you tick those items again.
+- **Delivered projects:** when the client asks for a change or reports a problem, open the project and press **Reopen for a change or fix**. It moves to the **Change or fix** stage with its own checklist (recorded in the register, defect or billable change decided in writing, change request approved if it is a change, built and tested, client confirmed, invoiced if billable), then back to **Completed**. A completed project is never moved back stage by stage.
+
+## 2b. Quotes, invoices and payments
+
+1. **+ New → Quote** (or Invoice). Choose the project. It starts as a draft.
+2. Add lines: description, optional SAC code, quantity, rate. The app works out each amount and the totals. You enter the tax rate yourself; there is no default.
+3. **Issue** freezes it and gives it the next number for the financial year (April to March), for example `NB/2026-27/0001` and `NBQ/2026-27/0001`. Drafts never get a number, so the series has no gaps.
+   - Issuing is refused if your business details or (for invoices) the client's billing address are missing.
+   - Tax can only be charged when your GSTIN is set. If both states are known, the app checks IGST (different states) against CGST + SGST (same state).
+4. **Quotes:** record the client's answer (accepted needs a note saying where it is in writing). An accepted quote can become a draft invoice in one click.
+5. **Invoices:** record each payment with the date, the amount received and any **TDS** the client deducted. The balance counts TDS as paid. Overpaying is refused. A mistake is fixed with a **reversal**, never by editing. An invoice with no money against it can be cancelled with a reason; its number stays used.
+6. **Print / save PDF** gives a proper quotation, invoice or tax invoice on your letterhead, with the amount in words and your payment details.
+
+The database itself refuses to change an issued quote or invoice, or to edit or delete a payment.
+
+**Not legal or tax advice.** Check your invoice format with your CA, especially once you are GST registered (e-invoicing rules depend on turnover).
+
+## 2c. Follow-ups and search
+
+- Add a follow-up from the dashboard (**+ New**), a project, or a client. Overdue ones stay on the dashboard until marked done. They can be moved to a new date but never deleted or rewritten.
+- The search box at the top searches clients, projects, documents, register entries, quote and invoice numbers, follow-ups and file names. Search never sends anything to an AI.
+
+## 2d. Document library and downloads
+
+- **Documents** in the sidebar lists every document by client, filterable by stage and status. A project's **Documents** tab groups them by stage.
+- **Word** and **PDF** use the latest approved version when there is one. The marking comes from the approval record: unapproved versions say "DRAFT · NOT APPROVED", discussion drafts say "DRAFT FOR DISCUSSION". Register IDs are removed from client copies; an internal copy with them is available from the print page.
+- `[TO CONFIRM]` items and unset `{parameters}` are highlighted in yellow in the Word file so nobody signs past them.
+
+## 2e. Loading or updating clients from a file
+
+Stop the app first (Ctrl+C), then:
+
+```powershell
+npm run import -- imports\ashapura-update.json
+npm start
+```
+
+- One file holds a client and one or more projects: register entries, parameters, files to attach, documents written outside the app, and the stage the project is at. See `imports/example.json`.
+- The same rules as the app apply: every entry needs a source, and nothing is written if anything in the file is invalid.
+- Running a file twice is safe: entries, files and documents already there are skipped.
+- To update a project that already exists, give its exact name in `"existing"`. The file can then supersede entries (new wording, the old one kept) or close them with a resolution. Nothing is overwritten or deleted.
+- A stage is set only on a project that has none yet. After that, move it in the app.
+- A document brought in from outside (for example a SOW already sent) arrives as an unapproved draft. Open it, press **Re-check**, then approve it. If it was already sent to the client, use **Override** and write when and how it was sent.
+- `retire_empty_projects` marks a project with nothing in it as stopped, with your reason. It can be reopened.
+- `imports/` is excluded from git because it holds client information.
+
+## 2f. The Agent Floor
+
+Open **Agent Floor** in the sidebar, the **Live floor** tab on a project, or the live panel on a task.
+
+**Studio (default).** A full-screen office where every agent is a small robot at its own desk, and you sit at the big desk. Open **Agent Floor** in the sidebar; on a project's **Live floor** tab or a task page, press **Full screen**. **Back to app** (or Esc) leaves it.
+
+The office has five areas: **1 Plan**, **2 Work**, **3 Check**, the **Lounge** and **4 Your office**.
+- **Thinking:** the robot sits with a hand on its chin, with a thought bubble showing the step it is on.
+- **Working:** it types, and a speech bubble shows the model's latest words as they arrive.
+- **Finished:** a quick cheer. **Failed:** hands on its face, a worried look, and the real error in a red bubble.
+- **Handover:** the sender walks the paper to the next desk (or to your tray), with what it carries written above it. If the sender is busy, the paper flies over as a paper plane instead.
+- **No update:** if an agent goes quiet for 20 seconds, it stops typing and its label says "No update for 25s". Nothing moves for show.
+- **When idle,** robots wander, sit on the sofa, get a coffee or look at the fish. None of this looks like work, and as soon as real work starts they go straight back to their desk.
+- **Pets:** Sheru the jaguar comes to sit by your desk whenever something needs your approval. Momo the panda claps when a task finishes. Laddoo the hamster rolls about in his ball.
+- The panel on the right has four tabs: **Team** (everyone's status, click to find them), **Tasks** (each task and its steps), **Waiting** (links to what needs your approval) and **Activity**. Click any robot to see its model, what it is working on and its latest text. Hide the panel with ☰.
+- Scroll or pinch to zoom, drag to look around, and press **Fit** to see the whole office.
+
+**Edit room** lets each person arrange their own studio. It is saved under your name, so other NeuralBridge staff will each have their own once logins are added.
+- **Furniture:** pick from desks, sofas, tables, plants, shelves, kitchen, decor, pet homes, signs and wall items, then click to place. Drag to move, **R** or **Turn** to rotate, **Delete** to remove. Many items have colour choices, and signs have your own text.
+- **Floors** and **Walls:** paint with a brush, fill an area, or paint a whole wall.
+- **Who sits where:** move anyone to another desk.
+- **Pets:** add a jaguar, panda or hamster, rename them, or remove them.
+- **Room:** make the office bigger or smaller, or go back to the starting office.
+- **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y) work while editing. Nothing changes until you press **Save**; **Cancel** throws your edits away.
+
+**Simple view** shows plain status cards. It is the default if "reduce motion" is on in Windows settings; in the studio, reduce motion stops all walking and animation.
+
+On a finished task, **Replay this task** plays its recorded events again at 1x, 4x or 10x.
+
+With `NB_MOCK_LLM=1` and `NB_MOCK_DELAY_MS=8000`, you can demonstrate the studio without API keys. It is clearly labelled MOCK.
+
+**Who made it:** the studio, the robots, the pets and every drawing in it are NeuralBridge's own, drawn in code in this project. No third-party art is used. The earlier pixel office, built on the open-source Pixel Agents engine, has been removed; a leftover `data/office/` folder from it can be deleted.
+
+## 2g. Adding your own agents
+
+**Settings → Add an agent.** Give it a name (e.g. `tally_specialist`), a display name, a description, a provider and model, and its instructions.
+- The description matters: the orchestrator reads it to decide when to give this agent work.
+- It gets a robot and the next free desk in the studio automatically. Use **Edit room → Who sits where** to move it.
+- It follows the same accuracy rules as every agent (`config/prompts/_rules.md` is always added).
+- Claude Code agents can only be given safe tools (Read, Glob, Grep, WebSearch, WebFetch, Edit, Write). Shell access is never given.
+
+You can also edit `config/agents.json` directly. `orchestrator`, `drafter` and `checker` are required; every other agent is a task worker.
+
+## 2h. Document templates
+
+- **Scope of Work** (`templates/sow.md`) follows the house style of the first Release 1 SOW: the two companies, what the software does for the business, the module table, each module's purpose, features, how it works and what it needs, time per module, changes during the build, exclusions, acceptance, testing period, support and signatures.
+- Its standard clauses (changes, testing period, support, what the document is, signatures) are inserted word for word. They use three parameters you set per project: `{change_allowance_days}`, `{acceptance_period_days}`, `{support_months}`.
+- Time per module is written only from estimates you have recorded in the register. The drafter never estimates.
+- Every printed page, PDF and Word file carries the NeuralBridge logo and a title block (document, version and date, prepared for, prepared by), made by the app from the record.
+
+## 3. What accuracy means here
+
+- AI cannot be made error-free. This system makes errors **rare, visible and caught before anything reaches a client**.
+- **Agents may only use the register.** Missing information becomes `[TO CONFIRM: ...]`, never a guess.
+- **Two different checks**, one of them with no AI at all.
+- **The system fails closed.** If the AI check cannot run, that counts as a blocking issue.
+- **Your approval is the final gate.** Nothing is marked client-ready automatically.
+
+## 4. AI providers and models
+
+Each job goes to the provider best at it. Set the keys in `.env.local`; **Settings** shows which agents can run and why not.
+
+| Agent | Default | Why |
+|---|---|---|
+| Orchestrator | Claude Opus (API) | Planning |
+| Drafter | Claude Sonnet (API) | Careful long writing: contracts, SOWs |
+| Checker | Claude Opus (API) | Independent review |
+| Second checker | Google Gemini `gemini-3.8-flash` | A different company's model catches different mistakes. Runs automatically after the main check once set up. |
+| Researcher, Coder | Claude Code on this laptop | Web research with sources; code |
+| Local helper | Ollama on this laptop (free, private) | Tidy notes, summaries. Never contracts or prices. |
+| Quick helper | Groq `openai/gpt-oss-120b` (free tier) | Fast, low-risk jobs |
+
+Model ids were checked on each provider's official page on 7 Oct 2026. For Ollama, install a model (`ollama pull <name>`), then copy the exact name shown under **Settings → Ollama on this laptop** into `config/agents.json`.
+
+**Client information rule.** Every agent sees the client's register, so a provider that may train on what you send is blocked:
+- **Gemini free tier:** Google may use your inputs to improve its products. Turn on billing for the key, then set `GEMINI_PAID=1`. Until then the second check is skipped (shown on each document) and the main check still runs.
+- **OpenRouter:** set `OPENROUTER_TRAINING_OFF=1` only after turning off "providers that may train" in its privacy settings.
+- **Mistral free (Experiment) plan:** may train on requests. Set `MISTRAL_PAID=1` only on a paid plan.
+- **Claude Code:** on a Pro or Max plan, turn off "Help improve Claude" in claude.ai privacy settings.
+- Ollama (local), Groq and the Anthropic API are allowed by default.
+
+Other settings:
+- Edit `config/agents.json` to change a provider or model. Changes apply on the next run. Providers: `anthropic`, `claude-cli`, `gemini`, `ollama`, `groq`, `openrouter`, `mistral`, `openai`. **Type exact model ids from the provider's docs.** The app never guesses one.
+- Prompts are in `config/prompts/`. `_rules.md` is added to every agent's prompt.
+- Templates are in `templates/`. Each `## ` heading becomes a required section. Put `<!-- fixed -->` on the line after a heading to make that section standard wording, inserted word for word. Write `{name}` for a value that comes from project parameters.
+- Phrases the rules check flags are in `config/check-rules.json`.
+- Costs: runs show tokens until you add prices to `pricing_usd_per_million_tokens` in `agents.json`. Claude Code runs report their own estimate.
+
+Use **Settings → Test** to check each agent.
+
+## 5. Where your data is
+
+Everything is in the `data/` folder:
+- `neuralbridge.db`: the database (clients, projects, register, documents index, stages, quotes, invoices, payments, follow-ups, your business details)
+- `clients/<client>/projects/<project>/` for each project:
+  - `register.md`: a readable copy of the register, rewritten on every change
+  - `documents/`: every version, its source material and its checker runs
+  - `uploads/`: client files
+  - `tasks/`: every agent's input and output
+  - `workspace/`: code written by the Coder
+
+**Back up the whole `data/` folder regularly**, for example by copying it to Google Drive every week. It holds client information, so do not share it.
+
+## 6. Moving to the cloud later
+
+The database is SQLite, which Turso also runs, so the code does not change. Create a Turso database and set `DATABASE_URL` and `DATABASE_AUTH_TOKEN` in `.env.local`. Files in `data/` would also need cloud storage. That is a separate step and is not built yet.
+
+## 7. Troubleshooting
+
+- **Researcher or Coder fails with "connection refused".** A Claude Code plugin may have set `ANTHROPIC_BASE_URL` in `%USERPROFILE%\.claude\settings.json`. Remove that line, or fix the plugin, then try `claude -p "hi"` in PowerShell.
+- **"claude" not found.** Set `NB_CLAUDE_BIN` in `.env.local` to the full path of `claude.exe`.
+- **A task shows "interrupted".** The app was stopped while the task was running. Open the task and press Resume.
+
+## 8. Known limits
+
+- Agents read text files only (.md, .txt, .csv, .json, .html, .eml). PDFs and Word files are stored but not read.
+- There is no login, because it is for you alone on your own machine.
+- A running task step cannot be stopped midway.
+- PDFs are made with the browser's "Save as PDF". Word files are generated directly.
+- Quotes and invoices are not emailed from the app, and GST e-invoicing (IRN) is not built.
+- Pipeline values are your own estimates; they are never used in client documents.
+- Only the Researcher can use the web.
+- The live floor reads the database every 0.7 seconds while open. Close idle floor tabs if the laptop is slow.
+
+## Maintaining it
+
+`CLAUDE.md` explains the rules for changing this code. Claude Code reads it automatically. Read it before asking Claude Code to change anything.
+
+## Developer commands
+
+```powershell
+npm test            # unit tests: rules check, templates, money maths, workflow, billing guards, providers, Word export
+npm run typecheck
+npm run lint
+npm run dev         # development mode with live reload
+```

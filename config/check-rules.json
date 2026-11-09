@@ -1,0 +1,15 @@
+{
+  "_readme": "Phrases the deterministic checker flags in any document. pattern is a case-insensitive regular expression. blocking stops client-ready approval; warning is shown but does not block.",
+  "phrases": [
+    { "pattern": "case stud(y|ies)", "severity": "blocking", "reason": "No fabricated proof: NeuralBridge has no published case studies yet." },
+    { "pattern": "\\b(our|previous|past|existing) clients\\b", "severity": "blocking", "reason": "No fabricated proof: implies client history." },
+    { "pattern": "trusted by", "severity": "blocking", "reason": "No fabricated proof: implies a client base." },
+    { "pattern": "years of experience", "severity": "blocking", "reason": "No fabricated proof: experience claim not in the register." },
+    { "pattern": "proven track record", "severity": "blocking", "reason": "No fabricated proof." },
+    { "pattern": "award[- ]winning|industry[- ]leading|world[- ]class|best[- ]in[- ]class", "severity": "blocking", "reason": "Unsupported marketing claim." },
+    { "pattern": "100\\s?% (accura|uptime|guarantee)", "severity": "blocking", "reason": "Absolute promise that cannot be kept." },
+    { "pattern": "\\bguarantee(d|s)?\\b", "severity": "warning", "reason": "Check that any guarantee is intended, bounded and in the register." },
+    { "pattern": "\\bunlimited\\b", "severity": "warning", "reason": "Check this is not an unbounded obligation." },
+    { "pattern": "ongoing support|lifetime support|any other (requirements|changes|features)", "severity": "warning", "reason": "Check this is excluded or bounded, not promised." }
+  ]
+}
