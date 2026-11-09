@@ -7,7 +7,8 @@
       "model": "claude-opus-5-5",
       "max_tokens": 4000,
       "prompt": "prompts/orchestrator.md",
-      "label": "Orchestrator"
+      "label": "Orchestrator",
+      "route": "R5"
     },
     "drafter": {
       "description": "Writes text (emails, notes, outlines, summaries, document sections) from the register and earlier step outputs. Never invents facts.",
@@ -15,7 +16,8 @@
       "model": "claude-sonnet-5-5",
       "max_tokens": 24000,
       "prompt": "prompts/drafter.md",
-      "label": "Drafter"
+      "label": "Drafter",
+      "route": "R3"
     },
     "checker": {
       "description": "Independently reviews an earlier step's output against the register and lists every problem. Use after any step whose output reaches a client or is built on.",
@@ -23,7 +25,9 @@
       "model": "claude-opus-5-5",
       "max_tokens": 10000,
       "prompt": "prompts/checker.md",
-      "label": "Checker"
+      "label": "Checker",
+      "route": "R6",
+      "critical": true
     },
     "cross_checker": {
       "description": "Second, independent check of a document by a different AI company (Google). Runs automatically after the main check when it is set up. Not for writing.",
@@ -71,9 +75,11 @@
       "model": "openai/gpt-oss-120b",
       "max_tokens": 4000,
       "prompt": "prompts/helper.md",
-      "label": "Quick helper"
+      "label": "Quick helper",
+      "route": "R2"
     }
   },
   "_pricing_readme": "USD per million tokens, per model id. Left empty on purpose: fill in from each provider's current price page. Until a price is set, runs show tokens only, never a guessed cost.",
-  "pricing_usd_per_million_tokens": {}
+  "pricing_usd_per_million_tokens": {},
+  "_readme_routing": "route (optional): the agent tries its own model first, then the fallbacks for that class in config/routing.json, only when its own model is busy, down or has a key problem. critical: never falls back below the class minimum tier; it comes to you instead. Claude Code agents run only for jobs you start yourself."
 }

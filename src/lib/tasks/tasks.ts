@@ -228,6 +228,8 @@ async function runSteps(taskId: string) {
         logDir: dir,
         cwd: ensureDir(projectFolder(project, "workspace")),
         label: `Step ${i + 1} of ${plan.steps.length}: ${step.title}`,
+        // Steps only run after you approve the plan or press Resume, so this is work you started.
+        startedBy: "ceo",
       });
       const outPath = path.join(dir, `step-${String(i + 1).padStart(2, "0")}-${step.agent}.md`);
       fs.writeFileSync(outPath, res.text, "utf8");

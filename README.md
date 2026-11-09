@@ -222,6 +222,18 @@ Other settings:
 
 Use **Settings → Test** to check each agent.
 
+### Fallback models (the router)
+
+If an agent's own model is busy, down or has a key problem, the router tries the next allowed model instead of failing. The full design is in `docs/hq/`.
+
+- **Which agents have fallbacks.** An agent with `"route"` in `config/agents.json` (today: orchestrator R5, drafter R3, checker R6, quick helper R2) tries its own model first, then the models listed for that class in `config/routing.json`. It tries at most 3 models, and only for "busy / down / key rejected". A bad request or a refusal stops straight away.
+- **Client information first.** A fallback is only used if it is cleared for that information (the same rules as above). Restricted data (keys, passwords, bank or ID details) never goes to any model.
+- **Critical work never quietly drops in quality.** The checker is marked `critical`: it never falls back below the class's minimum tier, and comes to you instead.
+- **Claude Code on your login runs only for jobs you start yourself**, such as approving a task plan, Resume, or Test connection. Anthropic's terms do not allow automated use of a personal subscription. Automated work needs an Anthropic API key.
+- **Rest periods.** A model that hit its rate limit rests for the provider's "retry-after" time (or 60 seconds, doubling up to 1 hour). After 3 failures in a row it rests 5 minutes. A rejected key stays off until **Test connection** succeeds.
+- **Every switch is visible.** It shows on the Agent Floor ("Switched to …") and is logged with its reasons in the `route_decisions` table. Health is logged in `provider_health`.
+- **Models and prices** are in `config/models.json`, each with the page it was read from and the date. Add a model only after checking it on the provider's own page.
+
 ## 5. Where your data is
 
 Everything is in the `data/` folder:

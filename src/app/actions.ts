@@ -251,6 +251,8 @@ export async function testAgentAction(_: ActionState, fd: FormData): Promise<Act
     const res = await callAgent(agent, "Connection test. Reply with exactly: OK", {
       logDir: dataPath("system", "agent-tests"),
       cwd: ensureDir(dataPath("system")),
+      startedBy: "ceo",
+      test: true,
     });
     return { ok: `${agent} replied via ${res.provider}${res.model ? ` (${res.model})` : ""}: ${res.text.trim().slice(0, 80)}` };
   } catch (e) {

@@ -7,7 +7,7 @@ This is NeuralBridge's internal system for client work. A mistake here can end u
 ## Never break these
 
 1. **The register is the only source of facts.** Agents must not receive client "facts" from anywhere else. Prompts load the register through `registerAsText()`.
-2. **History is append-only.** The database has triggers that refuse deletes and edits on `register_entries` text, `document_versions`, `audit_log`, `agent_events`, `project_parameters`, `stage_moves`, `checklist_ticks`, `business_settings`, `payments`, issued `bills` and their `bill_lines`, and `followups` text. Never drop or bypass these triggers. Changes are new rows: supersede, close, clear, or create a new version.
+2. **History is append-only.** The database has triggers that refuse deletes and edits on `register_entries` text, `document_versions`, `audit_log`, `agent_events`, `provider_health`, `route_decisions`, `project_parameters`, `stage_moves`, `checklist_ticks`, `business_settings`, `payments`, issued `bills` and their `bill_lines`, and `followups` text. Never drop or bypass these triggers. Changes are new rows: supersede, close, clear, or create a new version.
 3. **Fail closed.** If a check cannot run, record a blocking issue. Never treat "could not check" as "passed".
 4. **No invented values.** Unknown business values are `{parameter}` tokens or `[TO CONFIRM: ...]`. Never add a default number to make something work.
 5. **Fixed template sections are inserted by code, never by the model.** See `assembleDocument()` in `src/lib/docs/templates.ts`.
@@ -31,6 +31,8 @@ This is NeuralBridge's internal system for client work. A mistake here can end u
 | Parameters | `src/lib/parameters.ts` |
 | Documents, checks, approval | `src/lib/docs/documents.ts`, `src/lib/docs/rules.ts`, `src/lib/docs/templates.ts` |
 | Agent calls, streaming, logging | `src/lib/llm/run.ts`, `src/lib/llm/providers.ts`, `src/lib/llm/cli-stream.ts` |
+| Model router, fallback, provider health | `src/lib/llm/router.ts` (pure, tested), `src/lib/llm/health.ts`, `config/models.json`, `config/routing.json`. Claude Code (`claude-cli`) runs only when `startedBy: "ceo"`; never relax that |
+| HQ architecture (approved 10 Nov 2026) | `docs/hq/` |
 | Tasks (orchestrator plans) | `src/lib/tasks/tasks.ts` |
 | Live events and floor | `src/lib/events.ts`, `src/lib/floor-state.ts`, `src/components/AgentFloor.tsx`, `src/app/api/events/` |
 | Studio (Agent Floor scene) | `src/components/world/` (engine, canvas drawing, full-screen panels and editor), `src/lib/world/` (isometric maths, furniture catalog, layouts, editor actions, walking, behaviour rules, per-person storage), `src/app/api/studio/layout/` |

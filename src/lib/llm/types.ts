@@ -1,4 +1,5 @@
 import type { ProviderId } from "./catalog";
+import type { RoutingClass } from "./router";
 
 export type ProviderName = ProviderId | "mock";
 
@@ -22,6 +23,10 @@ export type AgentConfig = {
   max_tokens?: number;
   prompt: string;
   cli?: CliOptions;
+  /** Routing class (config/routing.json). With it, this agent's own model is tried first, then the class's fallbacks. */
+  route?: RoutingClass;
+  /** Critical work never falls back below the class's minimum tier; it comes to you instead. */
+  critical?: boolean;
 };
 
 export type Progress = { kind: "text"; text: string } | { kind: "tool"; text: string };

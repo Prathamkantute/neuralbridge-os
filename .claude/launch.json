@@ -1,6 +1,28 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "neuralbridge-os", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 3000, "url": "http://127.0.0.1:3000" }
+    {
+      "name": "neuralbridge-os",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "start"
+      ],
+      "port": 3000,
+      "url": "http://127.0.0.1:3000"
+    },
+    {
+      "name": "neuralbridge-os-3100",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "start",
+        "-H",
+        "127.0.0.1",
+        "-p",
+        "3100"
+      ],
+      "port": 3100,
+      "url": "http://127.0.0.1:3100"
+    }
   ]
 }

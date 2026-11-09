@@ -2,11 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { run, newId, now, all } from "../db";
 import { ensureDir } from "../paths";
-import { agentBlocker, agentConfig, agentPrompt, isMockMode, priceFor } from "./config";
+import { agentConfig, agentPrompt, isMockMode, loadModels, loadRouting, priceFor } from "./config";
 import { callAnthropic, callClaudeCli, callGemini, callOpenAICompatible } from "./providers";
 import { callMock, mockDelayMs } from "./mock";
 import { emit } from "../events";
-import type { AgentName, CallResult, Progress } from "./types";
+import type { AgentConfig, AgentName, CallInput, CallResult, Progress } from "./types";
+import { chooseModel, modelKey, tryInOrder, type DataClass, type RoutePlan, type RoutingPolicy } from "./router";
+import { logRoute, recentHealth, recordHealth } from "./health";
 
 export type RunContext = {
   projectId?: string | null;
@@ -21,7 +23,51 @@ export type RunContext = {
   extraSystem?: string;
   /** Short plain-English description of this run, shown on the Agent Floor. */
   label?: string;
+  /** How sensitive the input is. Default: client when it belongs to a project, otherwise internal (never public by default). */
+  dataClass?: DataClass;
+  /** "ceo" only when you started this job yourself. Claude Code on your login is never used for "system" work. */
+  startedBy?: "ceo" | "system";
+  /** Test connection: this agent's own model only, ignoring rest periods. */
+  test?: boolean;
 };
+
+function callProvider(cfg: AgentConfig, input: CallInput): Promise<CallResult> {
+  if (cfg.provider === "anthropic") return callAnthropic(cfg, input);
+  if (cfg.provider === "gemini") return callGemini(cfg, input);
+  if (cfg.provider === "claude-cli") return callClaudeCli(cfg, input);
+  return callOpenAICompatible(cfg.provider, cfg, input);
+}
+
+/** Which models this call may use, best first, from the router (src/lib/llm/router.ts). */
+async function planRoute(cfg: AgentConfig, system: string, user: string, ctx: RunContext) {
+  const dataClass: DataClass = ctx.dataClass ?? (ctx.projectId || ctx.taskId || ctx.documentId ? "client" : "internal");
+  const startedBy = ctx.startedBy ?? "system";
+  const cls = ctx.test ? null : (cfg.route ?? null);
+  const policy = cls ? loadRouting() : null;
+  const extra = policy && cls ? [...policy.classes[cls].candidates, ...(policy.classes[cls].publicExtra ?? [])] : [];
+  const plan = chooseModel({
+    cls,
+    preferred: { provider: cfg.provider, model: cfg.model },
+    dataClass,
+    critical: cfg.critical ?? false,
+    ceoStarted: startedBy === "ceo",
+    // About 4 characters per token: a rough estimate, used only for context-window and budget checks.
+    estTokensIn: Math.ceil((system.length + user.length) / 4),
+    estTokensOut: cfg.max_tokens ?? 4000,
+    registry: loadModels(),
+    policy: policy ?? ({ minSamplesToReorder: 1, classes: {} } as unknown as RoutingPolicy),
+    health: ctx.test ? [] : await recentHealth([modelKey(cfg.provider, cfg.model), ...extra]),
+    outcomes: {},
+    env: process.env as Record<string, string | undefined>,
+    now: Date.now(),
+    budgetRemainingMicro: null,
+  });
+  return { plan, dataClass, startedBy, cls };
+}
+
+function firstSentence(s: string | null): string {
+  return (s ?? "").split(/(?<=[.!?])\s/)[0].slice(0, 120);
+}
 
 /**
  * Turns a fast stream of progress into at most one event every 500ms, carrying the tail of the output.
@@ -81,15 +127,33 @@ export type AgentRun = {
 };
 
 /**
- * Run one agent once. Every call is logged: input file, output file, model, tokens, cost basis, time, error.
- * Fails loudly; never returns a half answer as if it were complete.
+ * Run one agent once. The router decides which models may be used; the next one is tried only when a model is
+ * busy, down or has a key problem. Every call is logged: input file, output file, model, tokens, cost basis,
+ * time, error, health, and the routing decision with its reasons. Fails loudly; never returns a half answer.
  */
-export async function callAgent(agent: AgentName, user: string, ctx: RunContext): Promise<CallResult & { runId: string; outputPath: string }> {
+export async function callAgent(
+  agent: AgentName,
+  user: string,
+  ctx: RunContext,
+): Promise<CallResult & { runId: string; outputPath: string; downgraded: boolean }> {
   const cfg = agentConfig(agent);
-  const blocker = agentBlocker(cfg);
-  if (blocker) throw new Error(`The ${agent} agent cannot run: ${blocker}`);
-
   const system = agentPrompt(cfg) + (ctx.extraSystem ? `\n\n${ctx.extraSystem}` : "");
+  const mock = isMockMode();
+  const route = mock
+    ? {
+        plan: { ordered: [{ provider: cfg.provider, model: cfg.model, key: "mock", tier: null, estCostMicro: null }], considered: [], escalate: null } as RoutePlan,
+        dataClass: ctx.dataClass ?? "client",
+        startedBy: ctx.startedBy ?? "system",
+        cls: cfg.route ?? null,
+      }
+    : await planRoute(cfg, system, user, ctx);
+  const logBase = { agent, cls: route.cls, dataClass: route.dataClass, critical: cfg.critical ?? false, startedBy: route.startedBy, plan: route.plan };
+  if (!route.plan.ordered.length) {
+    await logRoute({ ...logBase, runId: null, used: null, fallbacks: 0, downgraded: false });
+    throw new Error(`The ${agent} agent cannot run: ${route.plan.escalate}`);
+  }
+  const first = route.plan.ordered[0];
+
   const id = newId();
   const stamp = now().replace(/[:.]/g, "-");
   ensureDir(ctx.logDir);
@@ -97,8 +161,8 @@ export async function callAgent(agent: AgentName, user: string, ctx: RunContext)
   const outputPath = path.join(ctx.logDir, `${stamp}-${agent}-output.md`);
   fs.writeFileSync(inputPath, `# SYSTEM\n\n${system}\n\n# USER\n\n${user}\n`, "utf8");
 
-  const provider = isMockMode() ? "mock" : cfg.provider;
-  const model = isMockMode() ? "mock" : cfg.model;
+  const provider = mock ? "mock" : first.provider;
+  const model = mock ? "mock" : first.model;
   await run(
     `INSERT INTO agent_runs (id, project_id, task_id, document_id, step_index, agent, provider, model, status, input_path, created_at)
      VALUES (?,?,?,?,?,?,?,?, 'running', ?, ?)`,
@@ -110,34 +174,48 @@ export async function callAgent(agent: AgentName, user: string, ctx: RunContext)
   const progress = progressEmitter({ ...base, type: "output_chunk" });
 
   const started = Date.now();
+  let fallbacks = 0;
   try {
-    let result: CallResult;
     // Claude Code needs a folder to work in; agents without one run inside their own log folder.
     const input = { system, user, cwd: ctx.cwd ?? ctx.logDir, onProgress: progress.onProgress };
-    if (isMockMode()) result = await mockWithProgress(agent, input);
-    else if (cfg.provider === "anthropic") result = await callAnthropic(cfg, input);
-    else if (cfg.provider === "gemini") result = await callGemini(cfg, input);
-    else if (cfg.provider === "claude-cli") result = await callClaudeCli(cfg, input);
-    else result = await callOpenAICompatible(cfg.provider, cfg, input);
-
+    const out = await tryInOrder(
+      route.plan.ordered,
+      async (c, index, lastFailure) => {
+        if (index > 0) {
+          fallbacks = index;
+          // A real switch, recorded and shown on the floor, never hidden.
+          await emit({ ...base, type: "fallback", detail: { provider: c.provider, model: c.model, text: `Switched to ${c.key}. ${firstSentence(lastFailure)}` } });
+        }
+        const r = mock ? await mockWithProgress(agent, input) : await callProvider({ ...cfg, provider: c.provider, model: c.model }, input);
+        if (!r.text.trim()) throw new Error("The model returned an empty answer.");
+        return r;
+      },
+      async (c, kind, retryAfter, message) => {
+        if (!mock) await recordHealth(c.key, kind, retryAfter, message);
+      },
+    );
+    const result = out.value;
+    if (!mock) await recordHealth(out.used.key, "ok", null);
     progress.done();
-    if (!result.text.trim()) throw new Error("The model returned an empty answer.");
     fs.writeFileSync(outputPath, result.text, "utf8");
 
     const priced = priceFor(result.model, result.tokensIn, result.tokensOut);
     const cost = result.reportedCostUsd ?? priced;
     const basis = result.reportedCostUsd != null ? "Claude Code estimate" : priced != null ? "your prices in agents.json" : "price not set";
     await run(
-      `UPDATE agent_runs SET status='done', model=?, output_path=?, tokens_in=?, tokens_out=?, cost_usd=?, cost_basis=?, duration_ms=? WHERE id=?`,
-      [result.model, outputPath, result.tokensIn, result.tokensOut, cost, basis, Date.now() - started, id],
+      `UPDATE agent_runs SET status='done', provider=?, model=?, output_path=?, tokens_in=?, tokens_out=?, cost_usd=?, cost_basis=?, duration_ms=? WHERE id=?`,
+      [mock ? "mock" : out.used.provider, result.model, outputPath, result.tokensIn, result.tokensOut, cost, basis, Date.now() - started, id],
     );
     await emit({ ...base, type: "run_finished", detail: { tokensIn: result.tokensIn, tokensOut: result.tokensOut, durationMs: Date.now() - started, model: result.model } });
-    return { ...result, runId: id, outputPath };
+    const downgraded = out.index > 0 && out.used.tier != null && first.tier != null && out.used.tier < first.tier;
+    await logRoute({ ...logBase, runId: id, used: out.used, fallbacks, downgraded });
+    return { ...result, runId: id, outputPath, downgraded };
   } catch (e) {
     progress.done();
     const msg = e instanceof Error ? e.message : String(e);
     await run("UPDATE agent_runs SET status='failed', error=?, duration_ms=? WHERE id=?", [msg, Date.now() - started, id]);
     await emit({ ...base, type: "run_failed", detail: { error: msg.slice(0, 400) } });
+    await logRoute({ ...logBase, runId: id, used: null, fallbacks, downgraded: false });
     throw new Error(`${agent} failed: ${msg}`);
   }
 }

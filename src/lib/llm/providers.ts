@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { parseStreamLine, type CliResult } from "./cli-stream";
 import type { AgentConfig, CallInput, CallResult } from "./types";
 import { PROVIDERS, type ProviderId } from "./catalog";
+import { ProviderError, parseRetryAfter } from "./router";
 import { assertComplete, assertGeminiComplete, feedGeminiLine, feedStreamLine, newStreamState, readLines } from "./openai-stream";
 
 // ---------- Anthropic API ----------
@@ -78,7 +79,7 @@ export async function callOpenAICompatible(provider: ProviderId, cfg: AgentConfi
       /* plain text error */
     }
     const hint = res.status === 404 && provider === "ollama" ? ` Is the model downloaded? Run: ollama pull ${cfg.model}` : "";
-    throw new Error(`${info.label} error ${res.status}: ${msg}${hint}`);
+    throw new ProviderError(`${info.label} error ${res.status}: ${msg}${hint}`, res.status, parseRetryAfter(res.headers.get("retry-after")));
   }
   const state = newStreamState();
   await readLines(res.body, (line) => {
@@ -118,7 +119,7 @@ export async function callGemini(cfg: AgentConfig, input: CallInput): Promise<Ca
     } catch {
       /* plain text error */
     }
-    throw new Error(`Gemini error ${res.status}: ${msg}`);
+    throw new ProviderError(`Gemini error ${res.status}: ${msg}`, res.status, parseRetryAfter(res.headers.get("retry-after")));
   }
   const state = newStreamState();
   await readLines(res.body, (line) => {

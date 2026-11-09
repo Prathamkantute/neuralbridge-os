@@ -157,6 +157,36 @@ export const SCHEMA: string[] = [
     BEGIN SELECT RAISE(ABORT, 'Agent events are append-only.'); END`,
   `CREATE TRIGGER IF NOT EXISTS no_update_events BEFORE UPDATE ON agent_events
     BEGIN SELECT RAISE(ABORT, 'Agent events are append-only.'); END`,
+  // Model router (docs/hq): every success or failure of a model, and every routing decision with its reasons.
+  `CREATE TABLE IF NOT EXISTS provider_health (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    model_key TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    retry_after_s INTEGER,
+    detail TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_health_key ON provider_health(model_key, id)`,
+  `CREATE TABLE IF NOT EXISTS route_decisions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    run_id TEXT,
+    agent TEXT NOT NULL,
+    routing_class TEXT,
+    data_class TEXT NOT NULL,
+    critical INTEGER NOT NULL,
+    started_by TEXT NOT NULL,
+    considered TEXT NOT NULL,
+    used_key TEXT,
+    fallbacks INTEGER NOT NULL DEFAULT 0,
+    downgraded INTEGER NOT NULL DEFAULT 0,
+    est_cost_micro INTEGER
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_route_run ON route_decisions(run_id)`,
+  ...["provider_health", "route_decisions"].flatMap((t) => [
+    `CREATE TRIGGER IF NOT EXISTS no_update_${t} BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only.'); END`,
+    `CREATE TRIGGER IF NOT EXISTS no_delete_${t} BEFORE DELETE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only.'); END`,
+  ]),
   `CREATE TRIGGER IF NOT EXISTS no_delete_params BEFORE DELETE ON project_parameters
     BEGIN SELECT RAISE(ABORT, 'Parameter history is never deleted. Set a new value instead.'); END`,
   `CREATE TRIGGER IF NOT EXISTS no_update_params BEFORE UPDATE ON project_parameters

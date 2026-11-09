@@ -102,9 +102,23 @@ Roles: **CEO** (human), **EXEC** (AI executives), **MGR** (AI managers), **WORKE
 | Pause or stop employees | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | budget auto-pause |
 | Export sensitive data | **CEO approval** | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 
-Approval categories:
-- **Auto (no human):** internal research, routine internal docs, non-production analysis, scheduled reports.
-- **CEO approval:** everything else in the brief, namely deployments, material migrations, external communication, financial commitments, contracts, access changes, sensitive exports and destructive operations.
+Approval levels (confirmed by Pratham on 10 Nov 2026; these replace "approve every plan"):
+
+| Level | Who signs off | Covers |
+|---|---|---|
+| Team alone | nobody: the work just carries evidence | research, internal drafts, code on its own branch, tests, reviews, fixes, internal reports |
+| AI manager | the manager employee of that department (never the author) | task completion, hand-off to the next team |
+| **Only Pratham** | you, by name, recorded permanently | anything a client sees, money or prices, contracts, releases, deletions, new tools, spending above budget |
+
+Agreed consequences:
+- Review loops are bounded at 2–3 rounds, then come to you.
+- Reviewers run on a different AI company, plus non-AI rule checks.
+- **One batched CEO inbox with a digest**, instead of a ping per item.
+- An **idea pipeline**: employees may propose research, alternatives and automation ideas, but an idea never acts on scope, money or client matters by itself.
+- Every "done" carries evidence.
+- An event-driven scheduler: idle employees cost nothing.
+- Hard daily and monthly budgets.
+- Running 24/7 needs an **always-on host**, because the laptop sleeps (open item for the cloud milestone).
 
 Controls:
 - **Secrets:** keys stay only in `.env.local`. They are never in prompts, logs or the browser. When the app moves to the cloud, keys go to the host's secret store.

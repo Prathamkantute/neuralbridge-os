@@ -13,7 +13,9 @@ export type EventType =
   | "handoff"
   | "awaiting_approval"
   | "approved"
-  | "task_finished";
+  | "task_finished"
+  /** The router switched to another model because the first was busy, down or had a key problem. */
+  | "fallback";
 
 export type AgentEvent = {
   id: number;

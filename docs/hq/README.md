@@ -1,6 +1,6 @@
 # NeuralBridge HQ: architecture proposal (for CEO review)
 
-Status: **PROPOSAL. Nothing in this folder is built.** Prepared 10 Nov 2026 for Pratham Kantute. Implementation starts only after you approve the decisions in section 4.
+Status: **APPROVED by Pratham Kantute on 10 Nov 2026** ("i approve the plan go ahead"). Build progress is tracked in [04-plan.md](04-plan.md), section 13. The approval levels follow the operating model Pratham confirmed the same day; see [03-build.md](03-build.md), section 11.
 
 | File | Deliverables |
 |---|---|

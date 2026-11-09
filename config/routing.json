@@ -1,0 +1,13 @@
+{
+  "_readme": "Which models each routing class may use, in order of preference. An agent with \"route\" in agents.json tries its own model first, then these. Keys must exist in models.json. publicExtra models are added only for PUBLIC work (no client or company information), because they may use what we send for training. minTierCritical: critical work never falls back below this tier; it comes to you instead. minSamplesToReorder: once every eligible model has this many reviewed results in a class, the router reorders by cost per accepted result instead of this list. Edits apply on the next call.",
+  "minSamplesToReorder": 10,
+  "classes": {
+    "R1": { "label": "Tiny jobs: sort, extract, classify", "candidates": ["anthropic:claude-haiku-5-5", "groq:openai/gpt-oss-20b", "ollama:qwen3:4b"], "publicExtra": ["gemini:gemini-3.1-flash-lite"], "minTierCritical": 2 },
+    "R2": { "label": "Light writing: summaries, notes, internal emails", "candidates": ["anthropic:claude-haiku-5-5", "groq:openai/gpt-oss-120b", "gemini:gemini-3.5-flash-lite"], "publicExtra": ["gemini:gemini-3.1-flash-lite"], "minTierCritical": 2 },
+    "R3": { "label": "Client documents: proposals, SOWs", "candidates": ["anthropic:claude-sonnet-5-5", "gemini:gemini-3.8-flash"], "minTierCritical": 3 },
+    "R4": { "label": "Code", "candidates": ["anthropic:claude-sonnet-5-5", "openai:gpt-6.1-terra"], "minTierCritical": 4 },
+    "R5": { "label": "Reasoning: plans, architecture, analysis", "candidates": ["anthropic:claude-sonnet-5-5", "gemini:gemini-3.1-pro-preview"], "minTierCritical": 4 },
+    "R6": { "label": "Premium: critical reviews and decisions", "candidates": ["anthropic:claude-opus-5-5", "gemini:gemini-4-argon"], "minTierCritical": 5 },
+    "R7": { "label": "Web research (no API adapter yet; Claude Code only when you start it)", "candidates": [], "minTierCritical": 4 }
+  }
+}

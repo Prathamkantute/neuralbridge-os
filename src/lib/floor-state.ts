@@ -126,6 +126,13 @@ export function applyEvent(state: FloorState, e: FloorEvent): { state: FloorStat
           if (e.type === "tool_use") next.log = log(next, e, `${displayName(agent)}: ${d.text}`);
         }
         break;
+      case "fallback":
+        // A real switch of model during this run: update what the station shows, never its status.
+        if (sameRun) {
+          next.stations[agent] = { ...cur, provider: (d.provider as string) ?? cur.provider, model: (d.model as string) ?? cur.model, ticker: String(d.text ?? ""), lastEventAt: e.at };
+          next.log = log(next, e, `${displayName(agent)}: ${d.text}`);
+        }
+        break;
       case "run_finished":
         if (sameRun) {
           next.stations[agent] = {
