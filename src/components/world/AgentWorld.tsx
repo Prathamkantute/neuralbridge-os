@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
-import { elapsedText, silentFor, type FloorState, type LogLine, type Packet, type Station } from "@/lib/floor-state";
+import { elapsedText, silentFor, waitingLabel, type FloorState, type LogLine, type Packet, type Station, type WaitingKind } from "@/lib/floor-state";
 import { FLOORS, ITEMS, PET_KINDS, PET_LABEL, WALL_ITEMS, WALLS, itemDef, wallItemDef, type Category } from "@/lib/world/catalog";
 import * as ed from "@/lib/world/editor";
 import { toScreen } from "@/lib/world/iso";
@@ -18,7 +18,7 @@ import { drawFloorSwatch, drawWallSwatch, wallItemDraw } from "./draw-room";
 import { StudioEngine, type EditPick, type Tool } from "./engine";
 
 export type WorldAgent = { name: string; label: string; role: string; provider: string; model: string | null };
-export type WorldWaiting = { kind: "plan" | "document"; title: string; href: string; project: string; since: string };
+export type WorldWaiting = { kind: WaitingKind; title: string; href: string; project: string; since: string };
 export type WorldTask = { id: string; title: string; project: string; status: string; href: string; updatedAt: string; steps: { agent: string; title: string; status: string }[] };
 export type WorldHandle = { handoff(p: Packet): void; taskFinished(): void; approved(): void };
 
@@ -474,7 +474,7 @@ export function AgentWorld({
     <ul className="space-y-2">
       {waiting.map((w) => (
         <li key={w.href} className="rounded-xl border border-butter/70 bg-[#fffaf0] p-2.5">
-          <Link href={w.href} className="block text-[13px] font-semibold text-terra hover:underline">{w.kind === "plan" ? "Approve the plan" : "Review the document"}: {w.title}</Link>
+          <Link href={w.href} className="block text-[13px] font-semibold text-terra hover:underline">{waitingLabel(w.kind, true)}: {w.title}</Link>
           <div className="mt-0.5 text-[11.5px] text-ink-3">{w.project} · {ago(w.since, now)}</div>
         </li>
       ))}
@@ -544,7 +544,7 @@ export function AgentWorld({
           <div className="text-[15px] font-semibold">You{owner ? ` (${owner})` : ""}</div>
           <p className="mt-1 text-[12.5px] text-ink-2">Nothing goes to a client until you approve it. {waiting.length ? `${waiting.length} waiting.` : "Nothing waiting."}</p>
           {waiting.slice(0, 3).map((w) => (
-            <Link key={w.href} href={w.href} className="mt-1 block truncate text-[12.5px] font-medium text-terra hover:underline">{w.kind === "plan" ? "Plan" : "Document"}: {w.title}</Link>
+            <Link key={w.href} href={w.href} className="mt-1 block truncate text-[12.5px] font-medium text-terra hover:underline">{waitingLabel(w.kind)}: {w.title}</Link>
           ))}
         </div>
       );

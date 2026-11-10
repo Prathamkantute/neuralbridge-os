@@ -1,4 +1,5 @@
 import { all, now, one, run } from "./db";
+import type { WaitingKind } from "./floor-state";
 
 /**
  * Live agent activity. Every movement on the Agent Floor comes from one of these rows.
@@ -100,7 +101,10 @@ export type RunningAgent = {
   documentId: string | null;
 };
 
-export type WaitingItem = { kind: "plan" | "document"; title: string; href: string; project: string; since: string };
+export type WaitingItem = { kind: WaitingKind; title: string; href: string; project: string; since: string };
+
+/** Task statuses that are waiting on you, and what kind of thing each one is. */
+const TASK_WAITING: Record<string, WaitingKind> = { awaiting_approval: "plan", needs_answers: "question", needs_you: "decision", ready_for_you: "result" };
 
 export type TaskStep = { agent: string; title: string; status: "pending" | "running" | "done" | "failed" };
 export type ActiveTask = { id: string; title: string; project: string; status: string; href: string; updatedAt: string; steps: TaskStep[] };
@@ -144,7 +148,7 @@ export async function snapshot(scope: Scope): Promise<Snapshot> {
  */
 export async function activeTasks(scope: Scope): Promise<ActiveTask[]> {
   const args: string[] = [new Date(Date.now() - 12 * 3600_000).toISOString()];
-  let where = "(t.status IN ('planning','awaiting_approval','running','failed','interrupted','plan_failed') OR (t.status='done' AND t.updated_at > ?))";
+  let where = "(t.status IN ('planning','awaiting_approval','needs_answers','needs_you','ready_for_you','running','failed','interrupted','plan_failed') OR (t.status='done' AND t.updated_at > ?))";
   if (scope.taskId) {
     where += " AND t.id=?";
     args.push(scope.taskId);
@@ -161,10 +165,12 @@ export async function activeTasks(scope: Scope): Promise<ActiveTask[]> {
     try {
       const plan = t.plan ? JSON.parse(t.plan) : null;
       if (plan && Array.isArray(plan.steps)) {
-        steps = plan.steps.map((s: { agent?: unknown; title?: unknown }, i: number) => ({
-          agent: String(s.agent ?? ""),
+        steps = plan.steps.map((s: { agent?: unknown; employee?: unknown; title?: unknown }, i: number) => ({
+          agent: String(s.employee ?? s.agent ?? ""),
           title: String(s.title ?? ""),
-          status: (["pending", "running", "done", "failed"].includes(plan.stepState?.[i]?.status) ? plan.stepState[i].status : "pending") as TaskStep["status"],
+          // A step being reviewed is still running; one sent to you shows as failed until you decide.
+          status: ({ reviewing: "running", escalated: "failed" } as Record<string, string>)[plan.stepState?.[i]?.status] as TaskStep["status"]
+            ?? ((["pending", "running", "done", "failed"].includes(plan.stepState?.[i]?.status) ? plan.stepState[i].status : "pending") as TaskStep["status"]),
         }));
       }
     } catch {
@@ -176,7 +182,7 @@ export async function activeTasks(scope: Scope): Promise<ActiveTask[]> {
 
 export async function waitingItems(scope: Scope): Promise<WaitingItem[]> {
   const tArgs: string[] = [];
-  let tWhere = "t.status='awaiting_approval'";
+  let tWhere = `t.status IN (${Object.keys(TASK_WAITING).map((k) => `'${k}'`).join(",")})`;
   if (scope.taskId) {
     tWhere += " AND t.id=?";
     tArgs.push(scope.taskId);
@@ -184,8 +190,8 @@ export async function waitingItems(scope: Scope): Promise<WaitingItem[]> {
     tWhere += " AND t.project_id=?";
     tArgs.push(scope.projectId);
   }
-  const plans = await all<{ id: string; title: string; updated_at: string; project: string }>(
-    `SELECT t.id, t.title, t.updated_at, p.name AS project FROM tasks t JOIN projects p ON p.id=t.project_id WHERE ${tWhere} ORDER BY t.updated_at`,
+  const plans = await all<{ id: string; title: string; status: string; updated_at: string; project: string }>(
+    `SELECT t.id, t.title, t.status, t.updated_at, p.name AS project FROM tasks t JOIN projects p ON p.id=t.project_id WHERE ${tWhere} ORDER BY t.updated_at`,
     tArgs,
   );
   let docs: { id: string; title: string; checked_at: string; project: string }[] = [];
@@ -202,7 +208,7 @@ export async function waitingItems(scope: Scope): Promise<WaitingItem[]> {
     );
   }
   return [
-    ...plans.map((t) => ({ kind: "plan" as const, title: t.title, href: `/tasks/${t.id}`, project: t.project, since: t.updated_at })),
+    ...plans.map((t) => ({ kind: TASK_WAITING[t.status] ?? ("plan" as WaitingKind), title: t.title, href: `/tasks/${t.id}`, project: t.project, since: t.updated_at })),
     ...docs.map((d) => ({ kind: "document" as const, title: d.title, href: `/documents/${d.id}`, project: d.project, since: d.checked_at })),
   ];
 }

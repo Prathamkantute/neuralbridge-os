@@ -92,10 +92,11 @@ export async function attentionList(rows: ProjectRow[]): Promise<Attention[]> {
     out.push({ kind: "document", tone: counts?.blocking ? "warn" : "blue", title: `Review ${d.title} v${d.version}`, sub: `${d.client_name} · ${note}`, href: `/documents/${d.document_id}`, when: d.checked_at?.slice(0, 10) ?? null });
   }
 
-  const tasks = await all<{ id: string; title: string; project_name: string; updated_at: string }>(
-    `SELECT t.id, t.title, p.name AS project_name, t.updated_at FROM tasks t JOIN projects p ON p.id=t.project_id WHERE t.status='awaiting_approval' ORDER BY t.updated_at`,
+  const tasks = await all<{ id: string; title: string; status: string; project_name: string; updated_at: string }>(
+    `SELECT t.id, t.title, t.status, p.name AS project_name, t.updated_at FROM tasks t JOIN projects p ON p.id=t.project_id WHERE t.status IN ('awaiting_approval','needs_answers','needs_you','ready_for_you') ORDER BY t.updated_at`,
   );
-  for (const k of tasks) out.push({ kind: "task", tone: "blue", title: `Approve the plan: ${k.title}`, sub: k.project_name, href: `/tasks/${k.id}`, when: k.updated_at.slice(0, 10) });
+  const ask: Record<string, string> = { awaiting_approval: "Approve the plan", needs_answers: "Answer the manager", needs_you: "Decide", ready_for_you: "Test the result" };
+  for (const k of tasks) out.push({ kind: "task", tone: k.status === "needs_you" ? "warn" : "blue", title: `${ask[k.status] ?? "Look at"}: ${k.title}`, sub: k.project_name, href: `/tasks/${k.id}`, when: k.updated_at.slice(0, 10) });
 
   for (const r of rows) {
     if (r.status?.ready && r.phase !== "done" && r.stage && r.stage.checklist.length) {

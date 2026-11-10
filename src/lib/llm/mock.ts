@@ -16,21 +16,24 @@ export function callMock(agent: AgentName, input: CallInput): CallResult {
   const cite = firstCode ? ` [${firstCode}]` : "";
 
   if (agent === "orchestrator") {
+    // First plan asks a question so the question flow can be seen; once answered, the plan runs.
+    const answered = input.user.includes("ANSWERS FROM PRATHAM");
     return {
       ...base,
       text: JSON.stringify({
-        summary: "MOCK PLAN: research, draft, then check.",
-        questions: ["MOCK: this plan is fake. Turn off NB_MOCK_LLM for real planning."],
+        summary: "MOCK PLAN: research, draft, then a security check.",
+        questions: answered ? [] : ["MOCK: this plan is fake. Answer anything to see the office run it."],
+        client_facing: true,
         steps: [
-          { agent: "researcher", title: "Look up background", instruction: "MOCK research step.", uses: [] },
-          { agent: "drafter", title: "Write the summary", instruction: "MOCK drafting step.", uses: [1] },
-          { agent: "checker", title: "Check the summary", instruction: "MOCK checking step.", uses: [2] },
+          { employee: "res-tech", title: "Look up background", instruction: "MOCK research step.", done_when: ["MOCK: sources listed"], reviewer: "qas-rev", uses: [] },
+          { employee: "sal-prop", title: "Write the summary", instruction: "MOCK drafting step.", done_when: ["MOCK: every fact cites the register"], reviewer: "qas-rev-2", uses: [1] },
+          { employee: "qas-sec", title: "Security check", instruction: "MOCK security review.", done_when: ["MOCK: no unsafe advice"], reviewer: null, uses: [2] },
         ],
       }),
     };
   }
 
-  if ((agent === "checker" || agent === "cross_checker") && input.user.includes("DRAFT TO CHECK")) {
+  if ((agent === "checker" || agent === "cross_checker") && (input.user.includes("DRAFT TO CHECK") || input.user.includes("WORK TO REVIEW"))) {
     return { ...base, text: JSON.stringify({ summary: "MOCK CHECK: no real review was done.", issues: [] }) };
   }
 

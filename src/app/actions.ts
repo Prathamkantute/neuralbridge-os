@@ -5,7 +5,8 @@ import { refresh } from "next/cache";
 import { createClient, createProject, approveGate, saveUpload } from "@/lib/workspace";
 import { addEntry, supersedeEntry, closeEntry, isEntryType } from "@/lib/register";
 import { startDocument, regenerate, saveManualEdit, recheck, approveVersion, rejectVersion } from "@/lib/docs/documents";
-import { createTask, replan, approveAndRun, resume, cancel } from "@/lib/tasks/tasks";
+import { createTask, replan, approveAndRun, resume, cancel, answerQuestions, decide, approveResult, requestChanges } from "@/lib/tasks/tasks";
+import { pauseEmployee, resumeEmployee } from "@/lib/org-store";
 import { clearParameter, setParameter } from "@/lib/parameters";
 import { addAgent } from "@/lib/llm/manage";
 import { callAgent } from "@/lib/llm/run";
@@ -216,6 +217,44 @@ export async function resumeTaskAction(_: ActionState, fd: FormData): Promise<Ac
   return guard(async () => {
     await resume(s(fd, "task_id"));
     return "Resuming.";
+  });
+}
+
+export async function answerQuestionsAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    await answerQuestions(s(fd, "task_id"), s(fd, "answers"));
+    return "Sent to the manager. It is planning again with your answers.";
+  });
+}
+
+export async function decideAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const d = s(fd, "decision");
+    if (d !== "accept" && d !== "rework" && d !== "cancel") throw new Error("Pick a decision.");
+    await decide(s(fd, "task_id"), d, s(fd, "note"));
+    return d === "accept" ? "Accepted. The team carries on." : d === "rework" ? "Sent back with your guidance." : "Cancelled.";
+  });
+}
+
+export async function approveResultAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    await approveResult(s(fd, "task_id"), s(fd, "note"));
+    return "Approved.";
+  });
+}
+
+export async function requestChangesAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    await requestChanges(s(fd, "task_id"), s(fd, "note"));
+    return "Sent to the manager. It is planning the changes.";
+  });
+}
+
+export async function pauseEmployeeAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    if (s(fd, "action") === "resume") await resumeEmployee(s(fd, "employee"), s(fd, "reason"));
+    else await pauseEmployee(s(fd, "employee"), s(fd, "reason"));
+    return "Saved.";
   });
 }
 

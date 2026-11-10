@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   applyEvent, displayName, elapsedText as elapsed, emptyFloor, fromSnapshot, replayDelays, silentFor,
-  type AgentKey, type Endpoint, type FloorEvent, type FloorState, type Packet, type RunningLike, type Station,
+  waitingLabel, type AgentKey, type Endpoint, type FloorEvent, type FloorState, type Packet, type RunningLike, type Station, type WaitingKind,
 } from "@/lib/floor-state";
 import { AgentWorld, type WorldHandle, type WorldTask } from "./world/AgentWorld";
 
 export type AgentMeta = { name: AgentKey; label: string; role: string; provider: string; model: string | null };
-type Waiting = { kind: "plan" | "document"; title: string; href: string; project: string; since: string };
+type Waiting = { kind: WaitingKind; title: string; href: string; project: string; since: string };
 
 const AREA: Record<string, string> = { orchestrator: "o", researcher: "r", drafter: "d", coder: "c", checker: "k", you: "y" };
 const glyph = (agent: string) => (agent === "checker" ? "✓" : displayName(agent)[0] ?? "?");
@@ -134,7 +134,7 @@ function YouDesk({ waiting }: { waiting: Waiting[] }) {
           {waiting.slice(0, 5).map((w) => (
             <li key={w.href} className="flex min-w-0 items-center justify-between gap-2">
               <Link href={w.href} className="min-w-0 flex-1 truncate font-medium text-terra hover:underline">
-                {w.kind === "plan" ? "Plan" : "Document"}: {w.title}
+                {waitingLabel(w.kind)}: {w.title}
               </Link>
               <span className="hidden max-w-[40%] truncate text-ink-3 sm:inline">{w.project}</span>
             </li>

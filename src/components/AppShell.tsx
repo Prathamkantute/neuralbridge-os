@@ -55,6 +55,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: "Agents",
     items: [
       { href: "/floor", label: "Agent Floor", icon: "bot" },
+      { href: "/company", label: "Company", icon: "users" },
       { href: "/settings", label: "Settings", icon: "gear" },
     ],
   },

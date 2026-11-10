@@ -8,6 +8,21 @@ export const DEFAULT_AGENTS = ["orchestrator", "researcher", "drafter", "coder",
 export type AgentKey = string;
 export type Endpoint = string;
 
+/** What is waiting on your desk. Tasks bring questions, decisions and results; documents wait for review. */
+export type WaitingKind = "plan" | "question" | "decision" | "result" | "document";
+
+const WAITING_WORDS: Record<WaitingKind, [string, string]> = {
+  plan: ["Plan", "Approve the plan"],
+  question: ["Question", "Answer the manager"],
+  decision: ["Decision", "Decide"],
+  result: ["Ready to test", "Test the result"],
+  document: ["Document", "Review the document"],
+};
+
+export function waitingLabel(kind: WaitingKind, long = false): string {
+  return (WAITING_WORDS[kind] ?? WAITING_WORDS.document)[long ? 1 : 0];
+}
+
 export type StationStatus = "idle" | "thinking" | "working" | "done" | "failed";
 
 export type Station = {

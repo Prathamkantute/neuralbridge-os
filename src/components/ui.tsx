@@ -26,6 +26,13 @@ const STATUS_TONE: Record<string, keyof typeof TONES> = {
   checked: "info",
   draft: "info",
   awaiting_approval: "warn",
+  needs_answers: "warn",
+  needs_you: "warn",
+  ready_for_you: "blue",
+  reviewing: "warn",
+  escalated: "bad",
+  paused: "bad",
+  "not active yet": "info",
   generating: "warn",
   checking: "warn",
   planning: "warn",
@@ -56,6 +63,10 @@ const STATUS_TONE: Record<string, keyof typeof TONES> = {
 const STATUS_LABEL: Record<string, string> = {
   part_paid: "part paid",
   awaiting_approval: "waiting for you",
+  needs_answers: "questions for you",
+  needs_you: "needs your decision",
+  ready_for_you: "ready for your test",
+  escalated: "sent to you",
 };
 
 export function StatusBadge({ status }: { status: string }) {

@@ -12,7 +12,7 @@ NeuralBridge's own workspace for client work. It runs on your laptop.
 - **Documents.** Master Services Agreement, Commercial Schedule (A), Requirements Schedule (B), Proposal, SOW, Change Request, Meeting Notes and Handover. They are drafted from the register, checked by rules plus one or two AI checkers from different companies, and approved by you. Every version is kept. Download as Word or PDF on the NeuralBridge letterhead.
 - **Standard clauses are never rewritten by AI.** Legal clauses marked "fixed" in a template are inserted word for word. The AI writes only the project-specific sections.
 - **Parameters.** Contract values such as warranty days or the liability cap are set once per project, with a source, and filled in everywhere.
-- **Agent tasks.** Give the orchestrator a job. It plans the steps, you approve the plan, then the Researcher, Drafter, Coder and Checker agents do the work.
+- **Your AI office.** Give the manager a brief. It splits the work across employees, each step is checked by a reviewer and fixed until it passes, and only questions, decisions and finished client work come to you. See 2e2.
 - **Agent Floor.** A live, animated view of every agent working, built only from real recorded events.
 - **Logs.** Every change and every AI call is recorded, with its full input and output saved to disk.
 
@@ -131,6 +131,20 @@ npm start
 - A document brought in from outside (for example a SOW already sent) arrives as an unapproved draft. Open it, press **Re-check**, then approve it. If it was already sent to the client, use **Override** and write when and how it was sent.
 - `retire_empty_projects` marks a project with nothing in it as stopped, with your reason. It can be reopened.
 - `imports/` is excluded from git because it holds client information.
+
+## 2e2. Your AI office: briefs, reviews and your desk
+
+1. **Brief.** On a project, open **Agent tasks** and write what the client needs. Put client facts in the register first; the team uses only the register and your brief.
+2. **The manager plans.** The Chief Operating Officer splits the brief into steps (at most 8). Each step names one employee, a reviewer, and "done when" checks. Nobody reviews their own work, and a reviewer always runs on a different agent.
+3. **Questions come to you first.** If a fact is missing (scope, price, date, name, a client decision), the task shows **Questions for you**. Answer them, and the manager plans again. With no questions, the plan starts by itself: the manager approves plans.
+4. **Work and review.** Each employee does its step and writes a hand-over. Its reviewer checks every "done when" item. Problems go back to the same employee to fix, for at most 3 reviews. If it still fails, or a review cannot run, it comes to you as **Needs your decision**: send it back with guidance, accept it, or cancel. A review that could not run is never a pass.
+5. **Senior review.** The QA Manager checks the whole result against your brief. If it fails, it comes to you.
+6. **Ready for your test.** Client-facing work then waits for you. **Approve** it, or **Ask for changes**: the manager plans the changes with the last result in front of it, and the loop runs again. Internal work is approved by the senior reviewer.
+7. **Office conversation.** Every brief, plan, question, hand-over, review, fix request and decision is kept, permanently, on the task page.
+
+Your dashboard and the approval desk on the Agent Floor list everything waiting on you. The **Company** page lists every employee by floor. You can pause anyone: a paused employee takes no new work. The structure is in `config/org.json`.
+
+Limits today: reviewers read the work and the files it changed, but tests are not run yet (a sealed test room is the next milestone). Researcher and Developer work through Claude Code on your login, so they run only on tasks you started.
 
 ## 2f. The Agent Floor
 

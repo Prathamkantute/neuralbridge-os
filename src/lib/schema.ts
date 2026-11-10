@@ -192,7 +192,20 @@ export const SCHEMA: string[] = [
     by_name TEXT NOT NULL,
     reason TEXT
   )`,
-  ...["provider_health", "route_decisions", "employee_status_log"].flatMap((t) => [
+  // The office conversation on a task: briefs, plans, questions, hand-overs, reviews, fixes, your decisions.
+  `CREATE TABLE IF NOT EXISTS task_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    task_id TEXT NOT NULL,
+    step INTEGER,
+    from_who TEXT NOT NULL,
+    to_who TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    file TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_messages_task ON task_messages(task_id, id)`,
+  ...["provider_health", "route_decisions", "employee_status_log", "task_messages"].flatMap((t) => [
     `CREATE TRIGGER IF NOT EXISTS no_update_${t} BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only.'); END`,
     `CREATE TRIGGER IF NOT EXISTS no_delete_${t} BEFORE DELETE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only.'); END`,
   ]),
