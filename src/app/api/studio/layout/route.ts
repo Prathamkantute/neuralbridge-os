@@ -10,7 +10,8 @@ function ownerOf(req: Request): string {
 export async function GET(req: Request) {
   const owner = ownerOf(req);
   const saved = await loadStudioLayout(owner);
-  return Response.json({ owner, layout: saved?.layout ?? null, updatedAt: saved?.updatedAt ?? null }, { headers: { "cache-control": "no-store" } });
+  // Show the person, not the per-floor storage key.
+  return Response.json({ owner: studioOwner(), layout: saved?.layout ?? null, updatedAt: saved?.updatedAt ?? null }, { headers: { "cache-control": "no-store" } });
 }
 
 export async function PUT(req: Request) {

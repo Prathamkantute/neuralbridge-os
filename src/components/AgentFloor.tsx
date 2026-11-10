@@ -7,8 +7,16 @@ import {
   waitingLabel, type AgentKey, type Endpoint, type FloorEvent, type FloorState, type Packet, type RunningLike, type Station, type WaitingKind,
 } from "@/lib/floor-state";
 import { AgentWorld, type WorldHandle, type WorldTask } from "./world/AgentWorld";
+import { employeeOf, toStaffEvent } from "@/lib/org";
 
-export type AgentMeta = { name: AgentKey; label: string; role: string; provider: string; model: string | null };
+export type AgentMeta = { name: AgentKey; label: string; role: string; provider: string; model: string | null; color?: string; badge?: string; note?: string; level?: number };
+
+/** The HQ: floors and the employees on them (config/org.json). Agent activity is shown on the employee doing it. */
+export type HqView = {
+  floors: { level: number; name: string }[];
+  staff: { id: string; title: string; duties: string; level: number; color: string; short: string; active: boolean; paused: boolean; provider: string; model: string | null; manager: string | null }[];
+  primaryByAgent: Record<string, string>;
+};
 type Waiting = { kind: WaitingKind; title: string; href: string; project: string; since: string };
 
 const AREA: Record<string, string> = { orchestrator: "o", researcher: "r", drafter: "d", coder: "c", checker: "k", you: "y" };
@@ -149,11 +157,39 @@ function YouDesk({ waiting }: { waiting: Waiting[] }) {
 type Line = { x1: number; y1: number; x2: number; y2: number; key: string };
 
 export function AgentFloor({
-  agents, project, task, mock, title, fullPage = false,
-}: { agents: AgentMeta[]; project?: string; task?: string; mock: boolean; title?: string; fullPage?: boolean }) {
-  const names = useMemo(() => agents.map((a) => a.name), [agents]);
-  const labelOf = useCallback((n: string) => agents.find((a) => a.name === n)?.label ?? displayName(n), [agents]);
-  const [floor, setFloor] = useState<FloorState>(() => emptyFloor(agents.map((a) => a.name)));
+  agents, project, task, mock, title, fullPage = false, hq,
+}: { agents: AgentMeta[]; project?: string; task?: string; mock: boolean; title?: string; fullPage?: boolean; hq?: HqView }) {
+  // With the HQ, everyone on every floor is tracked; the office shows one floor at a time.
+  const all = useMemo<AgentMeta[]>(
+    () =>
+      hq
+        ? hq.staff.map((s) => ({
+            name: s.id, label: s.title, role: s.duties, provider: s.provider, model: s.model, color: s.color, badge: s.short, level: s.level,
+            note: s.paused ? "Paused by you" : s.active ? undefined : "Not active yet",
+          }))
+        : agents,
+    [hq, agents],
+  );
+  const [level, setLevel] = useState(() => (hq?.floors.some((f) => f.level === 11) ? 11 : (hq?.floors[0]?.level ?? 0)));
+  const shown = useMemo(() => (hq ? all.filter((a) => a.level === level) : agents), [hq, all, level, agents]);
+  const floorInfo = hq?.floors.find((f) => f.level === level);
+  // The planning desk goes to the most senior active person on this floor (whose manager works elsewhere).
+  const planner = hq?.staff.find((s) => s.level === level && s.active && !hq.staff.some((x) => x.id === s.manager && x.level === level))?.id;
+  const runOwner = useRef(new Map<string, string>());
+  /** The employee an event belongs to: named on its run, else the agent's main employee. Recorded facts only. */
+  const toStaff = useCallback(
+    (e: FloorEvent): FloorEvent => {
+      if (!hq) return e;
+      const d = e.detail ?? {};
+      if (e.type === "run_started" && e.run_id && typeof d.employee === "string") runOwner.current.set(e.run_id, d.employee);
+      const named = typeof d.employee === "string" ? d.employee : e.run_id ? runOwner.current.get(e.run_id) : undefined;
+      return toStaffEvent({ ...e, detail: { ...d, employee: named } }, hq.primaryByAgent);
+    },
+    [hq],
+  );
+  const names = useMemo(() => all.map((a) => a.name), [all]);
+  const labelOf = useCallback((n: string) => all.find((a) => a.name === n)?.label ?? displayName(n), [all]);
+  const [floor, setFloor] = useState<FloorState>(() => emptyFloor(all.map((a) => a.name)));
   const [view, setView] = useState<"studio" | "simple">("studio");
   const world = useRef<WorldHandle>(null);
   const [waiting, setWaiting] = useState<Waiting[]>([]);
@@ -233,7 +269,8 @@ export function AgentFloor({
   );
 
   const apply = useCallback(
-    (e: FloorEvent) => {
+    (raw: FloorEvent) => {
+      const e = toStaff(raw);
       const { state, packets } = applyEvent(floorRef.current, e);
       if (state === floorRef.current) return;
       floorRef.current = state;
@@ -246,7 +283,7 @@ export function AgentFloor({
       if (e.type === "task_finished") world.current?.taskFinished();
       if (e.type === "approved") world.current?.approved();
     },
-    [flyPacket],
+    [flyPacket, toStaff],
   );
 
   // ---- live connection: Server-Sent Events, falling back to polling ----
@@ -258,7 +295,8 @@ export function AgentFloor({
 
     const loadSnapshot = (snap: { running: RunningLike[]; waiting: Waiting[]; tasks?: WorldTask[]; lastId: number }) => {
       if (replaying.current) return;
-      const s = fromSnapshot(snap.running, snap.lastId, namesRef.current);
+      const running = hq ? snap.running.map((r) => ({ ...r, agent: employeeOf(r.agent, null, hq.primaryByAgent) ?? r.agent })) : snap.running;
+      const s = fromSnapshot(running, snap.lastId, namesRef.current);
       s.log = floorRef.current.log;
       floorRef.current = s;
       setFloor(s);
@@ -316,7 +354,7 @@ export function AgentFloor({
       es?.close();
       if (poll) clearInterval(poll);
     };
-  }, [query, apply]);
+  }, [query, apply, hq]);
 
   // ---- replay of a finished task ----
   const stopReplay = useCallback(() => {
@@ -389,12 +427,32 @@ export function AgentFloor({
     </div>
   ) : null;
 
+  // Pick a floor of the HQ. Lives in the studio's own top bar so it is there in full screen and on phones.
+  const floorPicker = hq ? (
+    <label className="flex items-center gap-1.5 text-xs">
+      <span className="font-semibold">Floor</span>
+      <select aria-label="Floor" className="field !w-auto !py-1 text-xs" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
+        {[...hq.floors].sort((x, y) => y.level - x.level).map((fl) => {
+          const people = all.filter((p) => p.level === fl.level);
+          const busyHere = people.filter((p) => ["thinking", "working"].includes(floor.stations[p.name]?.status ?? "")).length;
+          return (
+            <option key={fl.level} value={fl.level}>
+              {fl.level} · {fl.name} ({people.length}{busyHere ? `, ${busyHere} working` : ""})
+            </option>
+          );
+        })}
+      </select>
+    </label>
+  ) : null;
+
   if (view === "studio") {
     return (
       <section aria-label={title ?? "Agent Floor"}>
         <AgentWorld
+          key={hq ? level : "studio"}
+          office={hq && floorInfo ? { level, title: floorInfo.name, planner } : undefined}
           ref={world}
-          agents={agents}
+          agents={shown}
           floor={floor}
           waiting={waiting}
           tasks={tasks}
@@ -405,7 +463,7 @@ export function AgentFloor({
           onSimpleView={() => chooseView("simple")}
           alwaysFull={fullPage}
           exitHref={fullPage ? "/" : undefined}
-          toolbar={replayControls}
+          toolbar={hq ? floorPicker : replayControls}
         />
         <p className="sr-only" aria-live="polite">{announce}</p>
       </section>
@@ -446,7 +504,7 @@ export function AgentFloor({
           ))}
         </svg>
         <div className="floor-grid">
-          {agents.map((m) => (
+          {shown.map((m) => (
             <StationCard key={m.name} meta={m} st={floor.stations[m.name] ?? emptyFloor([m.name]).stations[m.name]} now={now} selected={selected === m.name} onSelect={() => setSelected(selected === m.name ? null : m.name)} />
           ))}
           <YouDesk waiting={waiting} />
@@ -465,7 +523,7 @@ export function AgentFloor({
             <dl className="space-y-1 text-sm">
               <div><dt className="inline text-ink-3">Status: </dt><dd className="inline">{STATUS_TEXT[sel.status]}</dd></div>
               {sel.label && <div><dt className="inline text-ink-3">Working on: </dt><dd className="inline">{sel.label}</dd></div>}
-              <div><dt className="inline text-ink-3">Model: </dt><dd className="inline">{providerLabel(sel.provider ?? agents.find((a) => a.name === selected)?.provider ?? null)} {sel.model ?? agents.find((a) => a.name === selected)?.model ?? ""}</dd></div>
+              <div><dt className="inline text-ink-3">Model: </dt><dd className="inline">{providerLabel(sel.provider ?? all.find((a) => a.name === selected)?.provider ?? null)} {sel.model ?? all.find((a) => a.name === selected)?.model ?? ""}</dd></div>
               {sel.startedAt && <div><dt className="inline text-ink-3">Started: </dt><dd className="inline">{new Date(sel.startedAt).toLocaleTimeString("en-IN")}</dd></div>}
               {sel.tokensOut != null && <div><dt className="inline text-ink-3">Tokens: </dt><dd className="inline">{sel.tokensIn} in, {sel.tokensOut} out</dd></div>}
               {sel.ticker && <div className="rounded bg-paper p-2 font-mono text-xs text-ink-2">{sel.ticker}</div>}

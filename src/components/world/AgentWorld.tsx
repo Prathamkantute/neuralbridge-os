@@ -17,7 +17,7 @@ import { drawItem } from "./draw-furniture";
 import { drawFloorSwatch, drawWallSwatch, wallItemDraw } from "./draw-room";
 import { StudioEngine, type EditPick, type Tool } from "./engine";
 
-export type WorldAgent = { name: string; label: string; role: string; provider: string; model: string | null };
+export type WorldAgent = { name: string; label: string; role: string; provider: string; model: string | null; color?: string; badge?: string; note?: string };
 export type WorldWaiting = { kind: WaitingKind; title: string; href: string; project: string; since: string };
 export type WorldTask = { id: string; title: string; project: string; status: string; href: string; updatedAt: string; steps: { agent: string; title: string; status: string }[] };
 export type WorldHandle = { handoff(p: Packet): void; taskFinished(): void; approved(): void };
@@ -123,8 +123,10 @@ function itemBounds(kind: string) {
 // ---------- main component ----------
 
 export function AgentWorld({
-  ref, agents, floor, waiting, tasks, connection, mock, selected, onSelect, onSimpleView, alwaysFull, exitHref, toolbar,
+  ref, agents, floor, waiting, tasks, connection, mock, selected, onSelect, onSimpleView, alwaysFull, exitHref, toolbar, office,
 }: {
+  /** An HQ floor: its own saved office, its name on the sign, and its manager at the planning desk. */
+  office?: { level: number; title: string; planner?: string };
   ref?: Ref<WorldHandle>;
   agents: WorldAgent[];
   floor: FloorState;
@@ -139,6 +141,8 @@ export function AgentWorld({
   exitHref?: string;
   toolbar?: ReactNode;
 }) {
+  const layoutUrl = office ? `/api/studio/layout?floor=${office.level}` : "/api/studio/layout";
+  const startingOffice = (n: string[]) => defaultLayout(n, office ? { title: office.title, planner: office.planner } : {});
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engine = useRef<StudioEngine | null>(null);
   const [full, setFull] = useState(alwaysFull);
@@ -164,18 +168,18 @@ export function AgentWorld({
   // ---- load this person's studio ----
   useEffect(() => {
     let stop = false;
-    fetch("/api/studio/layout", { cache: "no-store" })
+    fetch(layoutUrl, { cache: "no-store" })
       .then((r) => r.json())
       .then((b: { owner: string; layout: Layout | null }) => {
         if (stop) return;
-        const L = b.layout ?? defaultLayout(names);
+        const L = b.layout ?? startingOffice(names);
         setOwner(b.owner);
         setLayout(L);
         setSaved(L);
       })
       .catch(() => {
         if (stop) return;
-        const L = defaultLayout(names);
+        const L = startingOffice(names);
         setLoadError("Could not load your saved studio, showing the starting office.");
         setLayout(L);
         setSaved(L);
@@ -236,7 +240,7 @@ export function AgentWorld({
     if (layout) engine.current?.setLayout(layout);
   }, [layout]);
   useEffect(() => {
-    engine.current?.setAgents(agents.map((a) => ({ name: a.name, label: a.label, color: agentColor(a.name) })));
+    engine.current?.setAgents(agents.map((a) => ({ name: a.name, label: a.label, color: a.color ?? agentColor(a.name), badge: a.badge, note: a.note })));
   }, [agents, layoutReady]);
   useEffect(() => {
     engine.current?.setStations(floor.stations);
@@ -311,7 +315,7 @@ export function AgentWorld({
     if (!layout) return;
     setSaving(true);
     try {
-      const r = await fetch("/api/studio/layout", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ layout }) });
+      const r = await fetch(layoutUrl, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ layout }) });
       const b = await r.json();
       if (!r.ok) throw new Error(b.error || "Could not save.");
       setSaved(layout);
@@ -329,8 +333,8 @@ export function AgentWorld({
   const [confirmReset, setConfirmReset] = useState(false);
   const reset = async () => {
     try {
-      await fetch("/api/studio/layout", { method: "DELETE" });
-      const L = defaultLayout(names);
+      await fetch(layoutUrl, { method: "DELETE" });
+      const L = startingOffice(names);
       setLayout(L);
       setSaved(L);
       setEditing(false);
@@ -454,7 +458,7 @@ export function AgentWorld({
         const d = doing(a.name);
         return (
           <button key={a.name} type="button" onClick={() => choose(a.name)} className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left ${selected === a.name ? "bg-butter/40" : "hover:bg-paper"}`}>
-            <Face color={agentColor(a.name)} />
+            <Face color={a.color ?? agentColor(a.name)} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-[13px] font-semibold text-ink">{a.label}</span>
@@ -556,7 +560,7 @@ export function AgentWorld({
         card = (
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Face color={agentColor(a.name)} />
+              <Face color={a.color ?? agentColor(a.name)} />
               <span className="text-[15px] font-semibold">{a.label}</span>
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE_CLASS[t.key]}`}>{t.text}</span>
               <span className="text-[11.5px] text-ink-3">{providerLabel(st?.provider ?? a.provider)}{(st?.model ?? a.model) ? ` · ${st?.model ?? a.model}` : ""}</span>
