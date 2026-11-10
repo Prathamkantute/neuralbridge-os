@@ -108,6 +108,43 @@ export function reviewOutcome(review: Review | null, round: number): "pass" | "r
   return round < MAX_REVIEWS ? "rework" : "escalate";
 }
 
+// ---------- the boardroom: the team meets before a stuck step comes to Pratham ----------
+
+const MeetingSchema = z.object({
+  decision: z.enum(["redo", "ask_pratham"]),
+  guidance: z.string().default(""),
+  reason: z.string().default(""),
+});
+
+export type MeetingResult = { action: "redo"; guidance: string } | { action: "ask_pratham"; reason: string };
+
+/** Things only Pratham decides (operating model). A meeting that touches them hands the step to him. */
+const ONLY_PRATHAM = /\b(price|pricing|fee|fees|cost|budget|payment|invoice|discount|contract|agreement|release|deploy|go live|delete|deletion|new tool|install)\b/i;
+
+/**
+ * The boardroom's decision on a step that failed every review. The meeting can send it back with clear
+ * guidance once; it can never accept failing work. Anything unreadable, unclear or outside the team's
+ * authority goes to Pratham (fail closed).
+ */
+export function meetingOutcome(raw: string | null, alreadyMet: boolean): MeetingResult {
+  if (alreadyMet) return { action: "ask_pratham", reason: "The team already met about this step once." };
+  if (!raw) return { action: "ask_pratham", reason: "The meeting could not reach a decision." };
+  const t = raw.trim().replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
+  let parsed: z.infer<typeof MeetingSchema> | null = null;
+  try {
+    const r = MeetingSchema.safeParse(JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)));
+    parsed = r.success ? r.data : null;
+  } catch {
+    parsed = null;
+  }
+  if (!parsed) return { action: "ask_pratham", reason: "The meeting decision could not be read." };
+  const touched = `${parsed.guidance} ${parsed.reason}`.match(ONLY_PRATHAM);
+  if (touched) return { action: "ask_pratham", reason: `It touches "${touched[0]}", which only Pratham decides. ${parsed.reason}`.trim() };
+  if (parsed.decision === "ask_pratham") return { action: "ask_pratham", reason: parsed.reason || "The team asked for Pratham's call." };
+  if (parsed.guidance.trim().length < 15) return { action: "ask_pratham", reason: "The meeting gave no clear guidance." };
+  return { action: "redo", guidance: parsed.guidance.trim() };
+}
+
 /** Findings in a form the employee can act on. */
 export function findingsText(r: Review): string {
   return r.issues.map((i) => `- (${i.severity}) ${i.problem}${i.quote ? ` [quote: "${i.quote.slice(0, 160)}"]` : ""}`).join("\n") || "- none";

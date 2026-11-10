@@ -381,11 +381,11 @@ export function AgentFloor({
   }, []);
 
   const startReplay = useCallback(async () => {
-    if (!task) return;
-    const res = await fetch(`/api/events/history?task=${task}&replay=1`, { cache: "no-store" });
+    if (!task && !hq) return;
+    const res = await fetch(task ? `/api/events/history?task=${task}&replay=1` : "/api/events/history?day=1", { cache: "no-store" });
     const { events } = (await res.json()) as { events: FloorEvent[] };
     if (!events.length) {
-      setAnnounce("Nothing recorded for this task yet.");
+      setAnnounce(task ? "Nothing recorded for this task yet." : "Nothing recorded today yet.");
       return;
     }
     replayTimers.current.forEach(clearTimeout);
@@ -401,7 +401,7 @@ export function AgentFloor({
       replayTimers.current.push(setTimeout(() => apply({ ...e, at: new Date().toISOString() }), t));
     });
     replayTimers.current.push(setTimeout(() => setAnnounce("Replay finished."), t + 1500));
-  }, [task, replaySpeed, apply, names]);
+  }, [task, hq, replaySpeed, apply, names]);
 
   // Remember the chosen view on this computer. Storage can be blocked; the page works without it.
   useEffect(() => {
@@ -425,7 +425,7 @@ export function AgentFloor({
   };
   const sel = selected ? floor.stations[selected] : null;
 
-  const replayControls = task ? (
+  const replayControls = task || hq ? (
     <div className="flex items-center gap-2 text-xs">
       {connection === "replay" ? (
         <button type="button" className="btn btn-ghost !px-3 !py-1 text-xs" onClick={stopReplay}>Back to live</button>
@@ -436,7 +436,7 @@ export function AgentFloor({
             <option value={4}>4x</option>
             <option value={10}>10x</option>
           </select>
-          <button type="button" className="btn btn-ghost !bg-white !px-3 !py-1 text-xs" onClick={startReplay}>Replay this task</button>
+          <button type="button" className="btn btn-ghost !bg-white !px-3 !py-1 text-xs" onClick={startReplay}>{task ? "Replay this task" : "Replay today"}</button>
         </>
       )}
     </div>
@@ -451,12 +451,13 @@ export function AgentFloor({
     : [];
   const lowest = hq ? Math.min(...hq.floors.map((fl) => fl.level)) : 0;
   const hqBar = hq ? (
-    <div className="flex items-center gap-1.5 text-xs">
+    <div className="flex flex-wrap items-center gap-1.5 text-xs">
       <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => chooseView("outside")}>Outside</button>
       <button type="button" className="btn btn-terra !px-2.5 !py-1 text-xs" onClick={() => setInLift(true)}>Lift</button>
       <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setDialog("brief")}>Talk to the COO</button>
       <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setDialog("rooms")}>War rooms</button>
       <button type="button" aria-pressed={sound} title="Office sounds" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setSound((v) => !v)}>{sound ? "Sound on" : "Sound off"}</button>
+      {replayControls}
       <span className="hidden truncate font-semibold sm:inline">Floor {level} · {floorInfo?.name}</span>
     </div>
   ) : null;

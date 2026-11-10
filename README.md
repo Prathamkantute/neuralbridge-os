@@ -150,6 +150,17 @@ Limits today: reviewers read the work and the files it changed, but tests are no
 
 **NeuralBridge HQ.** The Agent Floor starts outside the tower: lit windows are floors where someone is working right now. **Enter the lobby** to walk into floor 1 (reception, waiting area, the delivery team). Press **Lift**, pick a floor, and the doors open on that floor's office. **Outside** takes you back out. Each floor keeps its own layout; use Edit room to change it.
 
+In the HQ bar:
+- **Talk to the COO**: pick a project and say or type what the client needs (**Speak** uses your browser microphone; check the words before sending). It becomes a real task: the manager plans it and the team starts.
+- **War rooms**: one board per live project with open tasks, things waiting for you and documents to review.
+- **Sound on/off**: off by default. A soft tick only while an agent is really writing, a bell when something reaches your desk, a chime when the lift arrives.
+- **Replay today**: a fast replay of everything recorded today (India time). **Back to live** returns.
+- The sky outside follows the time in India.
+
+**Boardroom meetings.** When a step still fails after 3 reviews, the team meets before it comes to you: the worker, the reviewer and their manager each give a short view, and the manager decides. The meeting can only send the step back once with clear guidance, or pass it to you. It can never accept failing work, and anything about price, fees, budget, contracts, releases, deletions or new tools always comes to you. A review that could not run comes straight to you. You see the whole meeting on the task page (marked Boardroom) and as speech bubbles on the floor.
+
+**Company page** shows each employee's record, counted from the office conversation: hand-overs, reviews passed, fixes asked, reviews done and questions.
+
 
 Open **Agent Floor** in the sidebar, the **Live floor** tab on a project, or the live panel on a task.
 

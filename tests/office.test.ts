@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { MAX_REVIEWS, parseReview, reviewOutcome, validateOfficePlan, type OfficePlan, type Teammate } from "../src/lib/tasks/office";
+import { MAX_REVIEWS, meetingOutcome, parseReview, reviewOutcome, validateOfficePlan, type OfficePlan, type Teammate } from "../src/lib/tasks/office";
 
 const TEAM: Teammate[] = [
   { id: "sal-prop", title: "Proposal Writer", dept: "sal", runsOn: "drafter", active: true, paused: false },
@@ -98,4 +98,29 @@ describe("the whole office, in mock mode", () => {
     const handovers = (await tasks.listMessages(id)).filter((m) => m.kind === "handover");
     expect(handovers[0]).toMatchObject({ from_who: "res-tech", to_who: "qas-rev" });
   }, 30_000);
+});
+
+describe("boardroom meeting", () => {
+  const redo = (guidance: string, reason = "Clear fix.") => JSON.stringify({ decision: "redo", guidance, reason });
+  it("sends the step back with clear guidance", () => {
+    expect(meetingOutcome(redo("Use the register's scope list for section 3, not the brief."), false)).toEqual({
+      action: "redo", guidance: "Use the register's scope list for section 3, not the brief.",
+    });
+  });
+  it("meets only once per step", () => {
+    expect(meetingOutcome(redo("Use the register's scope list for section 3."), true).action).toBe("ask_pratham");
+  });
+  it("fails closed when the decision is missing, unreadable or vague", () => {
+    expect(meetingOutcome(null, false).action).toBe("ask_pratham");
+    expect(meetingOutcome("we agree it is fine", false).action).toBe("ask_pratham");
+    expect(meetingOutcome(redo("Try harder."), false).action).toBe("ask_pratham");
+  });
+  it("never decides on money, contracts, releases, deletions or new tools", () => {
+    for (const g of ["Lower the price in section 4 to match.", "Change the contract clause on payment terms.", "Deploy it and fix later.", "Install a new tool to check the PDF."]) {
+      expect(meetingOutcome(redo(g), false).action).toBe("ask_pratham");
+    }
+  });
+  it("has no way to accept failing work", () => {
+    expect(meetingOutcome(JSON.stringify({ decision: "accept", guidance: "It is good enough as it is now." }), false).action).toBe("ask_pratham");
+  });
 });

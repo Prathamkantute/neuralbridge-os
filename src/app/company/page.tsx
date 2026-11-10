@@ -3,6 +3,31 @@ import { hqData, loadOrg } from "@/lib/org-store";
 import { ActionForm } from "@/components/ActionForm";
 import { PageTitle, StatusBadge } from "@/components/ui";
 import { pauseEmployeeAction } from "@/app/actions";
+import { all } from "@/lib/db";
+
+type Stats = { handovers: number; reviewsGiven: number; passes: number; fixes: number; questions: number };
+
+/** Each employee's record, counted only from the office conversation (task_messages). Nothing estimated. */
+async function staffStats(): Promise<Map<string, Stats>> {
+  const rows = await all<{ who: string; kind: string; n: number; passed: number }>(
+    `SELECT from_who AS who, kind, COUNT(*) AS n, 0 AS passed FROM task_messages WHERE kind IN ('handover','review','question') GROUP BY from_who, kind
+     UNION ALL
+     SELECT to_who AS who, 'got_' || kind AS kind, COUNT(*) AS n, SUM(CASE WHEN text LIKE 'Passed.%' THEN 1 ELSE 0 END) AS passed
+       FROM task_messages WHERE kind IN ('review','fix_request') GROUP BY to_who, kind`,
+  ).catch(() => []);
+  const out = new Map<string, Stats>();
+  for (const r of rows) {
+    const st = out.get(r.who) ?? { handovers: 0, reviewsGiven: 0, passes: 0, fixes: 0, questions: 0 };
+    const n = Number(r.n);
+    if (r.kind === "handover") st.handovers += n;
+    else if (r.kind === "review") st.reviewsGiven += n;
+    else if (r.kind === "question") st.questions += n;
+    else if (r.kind === "got_review") st.passes += Number(r.passed);
+    else if (r.kind === "got_fix_request") st.fixes += n;
+    out.set(r.who, st);
+  }
+  return out;
+}
 
 /** Your company: every floor, department and employee, who they report to, what they run on, and your pause switch. */
 export default async function CompanyPage() {
@@ -24,6 +49,7 @@ export default async function CompanyPage() {
   }
   const titleOf = (id: string | null) => (id ? data!.staff.find((s) => s.id === id)?.title ?? id : "You");
   const active = data.staff.filter((s) => s.active && !s.paused).length;
+  const stats = await staffStats();
 
   return (
     <>
@@ -56,6 +82,20 @@ export default async function CompanyPage() {
                       <StatusBadge status={s.paused ? "paused" : s.active ? "active" : "not active yet"} />
                     </div>
                     <p className="mt-2 text-sm text-ink-2">{s.duties}</p>
+                    {(() => {
+                      const st = stats.get(s.id);
+                      if (!st) return <p className="mt-2 text-xs text-ink-3">No recorded work yet.</p>;
+                      return (
+                        <dl className="mt-2 grid grid-cols-5 gap-1 text-center text-[11px]">
+                          {([["Hand-overs", st.handovers], ["Passed review", st.passes], ["Fixes asked", st.fixes], ["Reviews done", st.reviewsGiven], ["Questions", st.questions]] as const).map(([k, v]) => (
+                            <div key={k} className="min-w-0 rounded bg-paper-2 px-1 py-1.5">
+                              <dd className="text-sm font-bold">{v}</dd>
+                              <dt className="truncate text-ink-3">{k}</dt>
+                            </div>
+                          ))}
+                        </dl>
+                      );
+                    })()}
                     <p className="mt-1 text-xs text-ink-3">{s.active ? `Works through the ${s.agentLabel} agent (${s.provider}${s.model ? ` · ${s.model}` : ""}).` : "No agent yet."}</p>
                     {s.active && (
                       <ActionForm action={pauseEmployeeAction} submit={s.paused ? "Resume" : "Pause"} variant="ghost" className="mt-2 flex flex-wrap items-center gap-2">

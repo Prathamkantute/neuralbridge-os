@@ -17,7 +17,7 @@ import { isMockMode } from "@/lib/llm/config";
 
 const KIND_WORDS: Record<TaskMessage["kind"], string> = {
   brief: "Brief", plan: "Plan", question: "Question", answer: "Answer", handover: "Hand-over", review: "Review", fix_request: "Fix request",
-  escalation: "Needs you", decision: "Your decision", result: "Ready for you", change_request: "Changes wanted", approval: "Approved",
+  escalation: "Needs you", decision: "Your decision", result: "Ready for you", change_request: "Changes wanted", approval: "Approved", meeting: "Boardroom",
 };
 
 export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {

@@ -83,6 +83,19 @@ export async function taskHistory(taskId: string): Promise<AgentEvent[]> {
   return rows.map(parse);
 }
 
+/** Midnight today in India (IST is UTC+5:30, no daylight saving), as an ISO time. */
+export function indiaDayStart(now = new Date()): string {
+  const ist = new Date(now.getTime() + 330 * 60_000);
+  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - 330 * 60_000).toISOString();
+}
+
+/** Everything recorded today (India time), for the "replay the day" time-lapse. Streamed text chunks are left out. */
+// ponytail: capped at 4000 events; page through if a day ever gets busier than that.
+export async function dayHistory(now = new Date()): Promise<AgentEvent[]> {
+  const rows = await all<Row>("SELECT * FROM agent_events WHERE at >= ? AND type != 'output_chunk' ORDER BY id LIMIT 4000", [indiaDayStart(now)]);
+  return rows.map(parse);
+}
+
 export async function lastEventId(): Promise<number> {
   const r = await one<{ id: number | null }>("SELECT MAX(id) AS id FROM agent_events");
   return r?.id ?? 0;

@@ -1,12 +1,14 @@
-import { eventsAfter, snapshot, taskHistory, type Scope } from "@/lib/events";
+import { dayHistory, eventsAfter, snapshot, taskHistory, type Scope } from "@/lib/events";
 
 /**
  * JSON access to events.
  * ?task=<id>&replay=1 -> every event of that task (for replay).
+ * ?day=1 -> everything recorded today, India time (the HQ time-lapse).
  * Otherwise -> events after ?after=<id> plus a fresh snapshot (polling fallback when SSE is blocked).
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
+  if (url.searchParams.get("day") === "1") return Response.json({ events: await dayHistory() }, { headers: { "cache-control": "no-store" } });
   const taskId = url.searchParams.get("task") || undefined;
   if (taskId && url.searchParams.get("replay") === "1") {
     return Response.json({ events: await taskHistory(taskId) });
