@@ -16,7 +16,9 @@ export type EventType =
   | "approved"
   | "task_finished"
   /** The router switched to another model because the first was busy, down or had a key problem. */
-  | "fallback";
+  | "fallback"
+  /** Something an employee said in the office conversation (task_messages): a hand-over, review, fix request, question. */
+  | "message";
 
 export type AgentEvent = {
   id: number;

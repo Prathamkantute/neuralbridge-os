@@ -41,6 +41,8 @@ export type Station = {
   documentId: string | null;
   /** Increases on every finish or failure so the UI can replay the one-shot tick or shake. */
   pulse: number;
+  /** The last thing this employee said in the office conversation, and when (a recorded message, never invented). */
+  said: { text: string; at: string } | null;
 };
 
 export type FloorEvent = {
@@ -70,7 +72,7 @@ export function displayName(key: string): string {
 function blank(): Station {
   return {
     status: "idle", runId: null, label: "", ticker: "", provider: null, model: null, startedAt: null, lastEventAt: null,
-    tokensIn: null, tokensOut: null, error: null, taskId: null, documentId: null, pulse: 0,
+    tokensIn: null, tokensOut: null, error: null, taskId: null, documentId: null, pulse: 0, said: null,
   };
 }
 
@@ -147,6 +149,10 @@ export function applyEvent(state: FloorState, e: FloorEvent): { state: FloorStat
           next.stations[agent] = { ...cur, provider: (d.provider as string) ?? cur.provider, model: (d.model as string) ?? cur.model, ticker: String(d.text ?? ""), lastEventAt: e.at };
           next.log = log(next, e, `${displayName(agent)}: ${d.text}`);
         }
+        break;
+      case "message":
+        next.stations[agent] = { ...cur, said: { text: String(d.text ?? ""), at: e.at } };
+        next.log = log(next, e, `${displayName(agent)}: ${String(d.text ?? "").slice(0, 120)}`);
         break;
       case "run_finished":
         if (sameRun) {

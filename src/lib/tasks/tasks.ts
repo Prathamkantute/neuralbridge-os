@@ -125,6 +125,14 @@ async function say(taskId: string, m: { step?: number | null; from: string; to: 
   await run("INSERT INTO task_messages (at, task_id, step, from_who, to_who, kind, text, file) VALUES (?,?,?,?,?,?,?,?)", [
     now(), taskId, m.step ?? null, m.from, m.to, m.kind, m.text.slice(0, 4000), m.file ?? null,
   ]);
+  // The floor shows what an employee really said, as a speech bubble. You are the human; your words stay on the page.
+  if (m.from !== "you" && m.from !== "team") {
+    const t = await one<{ project_id: string }>("SELECT project_id FROM tasks WHERE id=?", [taskId]);
+    await emit({
+      type: "message", agent: "office", taskId, projectId: t?.project_id ?? null,
+      detail: { employee: m.from, to: m.to, kind: m.kind, text: m.text.replace(/\s+/g, " ").slice(0, 140) },
+    });
+  }
 }
 
 function taskDir(projectFolderPath: string, taskId: string) {

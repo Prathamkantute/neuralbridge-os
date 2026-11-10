@@ -26,6 +26,9 @@ import { drawChair, drawItem } from "./draw-furniture";
 import { clockHands, drawRoom, wallItemDraw, wallItemOutline, wallSegmentOutline } from "./draw-room";
 import { alpha, ellipse, poly, roundRect, type Ctx } from "./paint";
 
+/** How long a spoken office message stays above a robot. */
+const SAID_MS = 9000;
+
 export type EngineAgent = { name: string; label: string; color: string; badge?: string; note?: string };
 
 export type Tool =
@@ -1064,6 +1067,8 @@ export class StudioEngine {
         else if (s === "thinking") bubble = { text: st?.label ?? "", tone: "think", opts: { dots: this.reduce || quiet != null ? 0 : this.t } };
         else if (s === "working") bubble = { text: st?.ticker || st?.label || "Writing", tone: "say", opts: { keep: st?.ticker ? "end" : "start" } };
         else if (s === "failed") bubble = { text: st?.error ?? "Failed", tone: "error", opts: {} };
+        // A real message from the office conversation, shown for a few seconds after it was said.
+        else if (st?.said && Date.now() - Date.parse(st.said.at) < SAID_MS) bubble = { text: st.said.text, tone: "say", opts: {} };
       }
       const t = tagSize(ctx, name, status);
       const b = bubble ? bubbleSize(ctx, bubble.text, bubble.opts) : { w: 0, h: 0 };
