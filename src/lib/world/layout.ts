@@ -344,7 +344,7 @@ type Draft = { items: FloorItem[]; wallItems: WallItem[]; seats: Record<string, 
  * The starting office. With opts (an HQ floor): the floor name goes on the work-area sign and the floor's
  * manager gets the planning desk.
  */
-export function defaultLayout(agents: string[], opts: { title?: string; planner?: string } = {}): Layout {
+export function defaultLayout(agents: string[], opts: { title?: string; planner?: string; boardroom?: boolean } = {}): Layout {
   const cols = 24;
   const rows = 18;
   const floor = new Array<string>(cols * rows).fill("tile_white");
@@ -353,7 +353,7 @@ export function defaultLayout(agents: string[], opts: { title?: string; planner?
   };
   paint(0, 0, 6, 7, "carpet_indigo");
   paint(7, 0, 16, 7, "oak");
-  paint(17, 0, 23, 7, "carpet_sage");
+  paint(17, 0, 23, 7, opts.boardroom ? "carpet_indigo" : "carpet_sage");
   paint(0, 10, 8, 17, "walnut");
   paint(15, 10, 23, 17, "carpet_butter");
 
@@ -401,13 +401,24 @@ export function defaultLayout(agents: string[], opts: { title?: string; planner?
   add("plant_tall", 7, 7);
   add("sign", 10, 7, { text: (opts.title ?? "2 Work").slice(0, 24), color: 1 });
 
-  // 3 Check
-  add("register_shelf", 18, 0);
+  // 3 Check, or on the executive floor the boardroom: one long table where the team meets.
+  if (opts.boardroom) {
+    add("meeting_table", 19, 1);
+    add("meeting_table", 19, 3);
+    add("meeting_table", 19, 5);
+    add("whiteboard", 22, 0);
+    add("plant_tall", 17, 0);
+    add("plant_tall", 23, 7);
+    add("sign", 17, 7, { text: "Boardroom", color: 0 });
+  }
+  if (!opts.boardroom) add("register_shelf", 18, 0);
   const checkSlots: [number, number][] = [[19, 3], [19, 6], [22, 3]];
   const checkDesks: string[] = [];
-  add("cabinet", 23, 6);
-  add("plant_tall", 23, 0);
-  add("sign", 17, 7, { text: "3 Check", color: 2 });
+  if (!opts.boardroom) {
+    add("cabinet", 23, 6);
+    add("plant_tall", 23, 0);
+    add("sign", 17, 7, { text: "3 Check", color: 2 });
+  }
 
   // Lounge
   add("counter", 0, 9, { rot: 1 });
@@ -454,6 +465,18 @@ export function defaultLayout(agents: string[], opts: { title?: string; planner?
     }
     d.seats[a] = id;
   });
+  // The boardroom has no check desks; anyone who would sit there gets an extra work desk instead.
+  if (opts.boardroom) checkers.splice(0).forEach((a) => workers.push(a));
+  workers.forEach((a, i) => {
+    if (d.seats[a]) return;
+    let id = workDesks[i];
+    if (!id) {
+      const slot = extraWork[i - workDesks.length];
+      if (!slot) return;
+      id = add("desk", slot[0], slot[1]);
+    }
+    d.seats[a] = id;
+  });
   checkers.forEach((a, i) => {
     const slot = checkSlots[i];
     if (!slot) return;
@@ -461,7 +484,7 @@ export function defaultLayout(agents: string[], opts: { title?: string; planner?
     checkDesks.push(id);
     d.seats[a] = id;
   });
-  if (!checkDesks.length) add("desk", checkSlots[0][0], checkSlots[0][1], { color: 3 });
+  if (!checkDesks.length && !opts.boardroom) add("desk", checkSlots[0][0], checkSlots[0][1], { color: 3 });
 
   return {
     version: 1,

@@ -128,7 +128,7 @@ export function AgentWorld({
   /** You pressed T next to a teammate. Defaults to opening its card. */
   onTalk?(who: string): void;
   /** An HQ floor: its own saved office, its name on the sign, and its manager at the planning desk. */
-  office?: { level: number; title: string; planner?: string; lobby?: boolean };
+  office?: { level: number; title: string; planner?: string; lobby?: boolean; boardroom?: boolean };
   ref?: Ref<WorldHandle>;
   agents: WorldAgent[];
   floor: FloorState;
@@ -144,7 +144,7 @@ export function AgentWorld({
   toolbar?: ReactNode;
 }) {
   const layoutUrl = office ? `/api/studio/layout?floor=${office.level}` : "/api/studio/layout";
-  const startingOffice = (n: string[]) => (office?.lobby ? lobbyLayout(n) : defaultLayout(n, office ? { title: office.title, planner: office.planner } : {}));
+  const startingOffice = (n: string[]) => (office?.lobby ? lobbyLayout(n) : defaultLayout(n, office ? { title: office.title, planner: office.planner, boardroom: office.boardroom } : {}));
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engine = useRef<StudioEngine | null>(null);
   const [full, setFull] = useState(alwaysFull);

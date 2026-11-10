@@ -450,12 +450,14 @@ export function AgentFloor({
       })
     : [];
   const lowest = hq ? Math.min(...hq.floors.map((fl) => fl.level)) : 0;
+  const top = hq ? Math.max(...hq.floors.map((fl) => fl.level)) : 0;
   const hqBar = hq ? (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
       <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => chooseView("outside")}>Outside</button>
       <button type="button" className="btn btn-terra !px-2.5 !py-1 text-xs" onClick={() => setInLift(true)}>Lift</button>
       <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setDialog("brief")}>Talk to the COO</button>
       <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setDialog("rooms")}>War rooms</button>
+      <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setLevel(top)} disabled={level === top}>Boardroom</button>
       <button type="button" aria-pressed={sound} title="Office sounds" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setSound((v) => !v)}>{sound ? "Sound on" : "Sound off"}</button>
       {replayControls}
       <span className="hidden truncate font-semibold sm:inline">Floor {level} · {floorInfo?.name}</span>
@@ -495,7 +497,7 @@ export function AgentFloor({
       <section aria-label={title ?? "Agent Floor"}>
         <AgentWorld
           key={hq ? level : "studio"}
-          office={hq && floorInfo ? { level, title: floorInfo.name, planner, lobby: level === lowest } : undefined}
+          office={hq && floorInfo ? { level, title: floorInfo.name, planner, lobby: level === lowest, boardroom: level === top } : undefined}
           ref={world}
           agents={shown}
           floor={floor}
