@@ -505,6 +505,7 @@ export function AgentFloor({
           mock={mock}
           selected={selected}
           onSelect={setSelected}
+          onTalk={(who) => (hq && who === hq.primaryByAgent.orchestrator ? setDialog("brief") : setSelected(who))}
           onSimpleView={() => chooseView("simple")}
           alwaysFull={fullPage}
           exitHref={fullPage ? "/" : undefined}

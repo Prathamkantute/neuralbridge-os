@@ -16,7 +16,7 @@ import {
   blockedGrid, deskSeat, footprint, local, loungeSeats, placementProblem, resolveSeats, useSpot, wallPlacementProblem, YOU,
   type FloorItem, type Layout, type Seat, type WallItem, type WallSide,
 } from "@/lib/world/layout";
-import { handoverStyle, needsDesk, petReaction, posture, QUIET_AFTER_SECONDS } from "@/lib/world/behaviour";
+import { goesToMeeting, handoverStyle, needsDesk, petReaction, posture, QUIET_AFTER_SECONDS } from "@/lib/world/behaviour";
 import { findPath, reachableTiles, type Tile } from "@/lib/world/path";
 import {
   bubbleSize, drawBubble, drawDeskHands, drawHamster, drawHeart, drawJaguar, drawPanda, drawPerson, drawPersonHands, drawRobot, drawTag, drawZzz, FONT, tagSize,
@@ -47,6 +47,8 @@ export type EngineCallbacks = {
   onEditPick(p: EditPick): void;
   onEditError(msg: string): void;
   onPlaced(p: EditPick): void;
+  /** You walked next to a teammate (or away: null). */
+  onNear?(who: string | null): void;
 };
 
 type Goal =
@@ -54,6 +56,7 @@ type Goal =
   | { type: "lounge"; seat: Seat; until: number }
   | { type: "spot"; tile: Tile; until: number }
   | { type: "wander"; tile: Tile; until: number }
+  | { type: "meet"; tile: Tile }
   | { type: "deliver"; to: string; label: string; stage: "go" | "give" | "back"; until: number; target: Tile; dest: Pt };
 
 type Actor = {
@@ -99,6 +102,9 @@ export class StudioEngine {
   private canvas: HTMLCanvasElement;
   private ctx: Ctx;
   private cb: EngineCallbacks;
+  /** You are walking around with the keyboard instead of sitting at your desk. */
+  private roaming = false;
+  private nearId: string | null = null;
   private dpr = 1;
   private vw = 0;
   private vh = 0;
@@ -435,6 +441,7 @@ export class StudioEngine {
 
   private thinkActor(a: Actor) {
     if (a.person) {
+      if (this.roaming) return;
       const seat = this.seats.get(YOU);
       if (seat && !a.seatedAt && !a.path.length) {
         if (Math.hypot(a.x - seat.pos.x, a.y - seat.pos.y) < 0.05) a.seatedAt = seat;
@@ -467,6 +474,19 @@ export class StudioEngine {
       if (seat && !a.seatedAt && !a.path.length) this.sitAtDesk(a, seat);
       return;
     }
+    // In a recorded boardroom meeting and not busy: stand at the meeting table until the decision.
+    if (goesToMeeting(st?.status, st?.meetingSince, Date.now())) {
+      if (a.goal?.type !== "meet") {
+        const tile = this.meetingTile(a.id);
+        if (tile) {
+          this.leaveSeat(a);
+          a.goal = { type: "meet", tile };
+          a.path = this.route(a, centre(tile));
+        }
+      }
+      return;
+    }
+    if (a.goal?.type === "meet") a.goal = null;
     // Idle (or finished): a little life, nothing that looks like work.
     if (a.goal?.type === "desk") {
       if (seat && !a.seatedAt && !a.path.length) this.sitAtDesk(a, seat);
@@ -493,6 +513,25 @@ export class StudioEngine {
       return;
     }
     this.chooseIdle(a, seat);
+  }
+
+  /** A free tile next to a meeting table, not already taken by someone else in the meeting. */
+  private meetingTile(who: string): Tile | null {
+    const taken = new Set<string>();
+    for (const [id, o] of this.actors) if (id !== who && o.goal?.type === "meet") taken.add(`${o.goal.tile.x}:${o.goal.tile.y}`);
+    for (const it of this.L.items) {
+      if (it.kind !== "meeting_table") continue;
+      const f = footprint(it);
+      for (let x = f.x - 1; x <= f.x + f.w; x++) {
+        for (let y = f.y - 1; y <= f.y + f.d; y++) {
+          const edge = x < f.x || x >= f.x + f.w || y < f.y || y >= f.y + f.d;
+          if (!edge || x < 0 || y < 0 || x >= this.L.cols || y >= this.L.rows) continue;
+          if (this.blocked[y * this.L.cols + x] || taken.has(`${x}:${y}`)) continue;
+          return { x, y };
+        }
+      }
+    }
+    return null;
   }
 
   private chooseIdle(a: Actor, seat: Seat | undefined) {
@@ -1494,6 +1533,52 @@ export class StudioEngine {
   }
 
   /** Canvas pixel position of an agent's head, for placing panels near it. */
+  /** Walk your own character one tile. Screen directions: up, down, left, right. */
+  walkYou(dir: "up" | "down" | "left" | "right") {
+    const a = this.actors.get(YOU);
+    if (!a || a.path.length > 1 || this.mode !== "view") return;
+    const [dx, dy] = { up: [-1, -1], down: [1, 1], left: [-1, 1], right: [1, -1] }[dir];
+    const free = (x: number, y: number) => x >= 0 && y >= 0 && x < this.L.cols && y < this.L.rows && !this.blocked[y * this.L.cols + x];
+    const fx = Math.floor(a.x);
+    const fy = Math.floor(a.y);
+    // A screen direction is a diagonal on the grid; slide along furniture when the diagonal is blocked.
+    const step = [[dx, dy], [dx, 0], [0, dy]].find(([sx, sy]) => free(fx + sx, fy + sy));
+    if (!step) return this.updateNear(a.x, a.y);
+    const x = fx + step[0];
+    const y = fy + step[1];
+    if (a.seatedAt) this.leaveSeat(a);
+    this.roaming = true;
+    a.path = [...a.path, centre({ x, y })];
+    this.updateNear(x + 0.5, y + 0.5);
+  }
+
+  private updateNear(px: number, py: number) {
+    let near: string | null = null;
+    let best = 2.2;
+    for (const [id, o] of this.actors) {
+      if (o.person) continue;
+      const d = Math.hypot(o.x - px, o.y - py);
+      if (d < best) {
+        best = d;
+        near = id;
+      }
+    }
+    if (near !== this.nearId) {
+      this.nearId = near;
+      this.cb.onNear?.(near);
+    }
+  }
+
+  /** Back to your desk. */
+  goHome() {
+    const a = this.actors.get(YOU);
+    if (!a || !this.roaming) return;
+    this.roaming = false;
+    a.path = [];
+    this.nearId = null;
+    this.cb.onNear?.(null);
+  }
+
   screenOf(id: string): Pt | null {
     const a = this.actors.get(id);
     if (!a) return null;

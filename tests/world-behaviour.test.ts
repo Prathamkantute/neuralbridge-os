@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { handoverStyle, needsDesk, petReaction, posture, type PostureInput } from "../src/lib/world/behaviour";
+import { goesToMeeting, handoverStyle, needsDesk, petReaction, posture, type PostureInput } from "../src/lib/world/behaviour";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nb-studio-"));
 process.env.NB_DATA_DIR = tmp;
@@ -67,5 +67,19 @@ describe("each person's studio is saved separately", () => {
     expect((await store.saveStudioLayout({ ...L, items: Array.from({ length: 5000 }, (_, i) => ({ id: `x-${i}`, kind: "plant_round", x: 0, y: 0, rot: 0 })) }, "pratham")).ok).toBe(false);
     await store.resetStudioLayout("pratham");
     expect(await store.loadStudioLayout("pratham")).toBeNull();
+  });
+});
+
+describe("boardroom meetings on the floor", () => {
+  const at = "2026-11-11T10:00:00Z";
+  const t = Date.parse(at);
+  it("only a recorded, recent meeting brings an idle employee to the table", () => {
+    expect(goesToMeeting("idle", at, t + 60_000)).toBe(true);
+    expect(goesToMeeting("idle", null, t)).toBe(false);
+    expect(goesToMeeting("idle", at, t + 16 * 60_000)).toBe(false);
+  });
+  it("busy always goes to the desk", () => {
+    expect(goesToMeeting("working", at, t + 1000)).toBe(false);
+    expect(goesToMeeting("thinking", at, t + 1000)).toBe(false);
   });
 });

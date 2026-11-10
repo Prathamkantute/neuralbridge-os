@@ -11,6 +11,19 @@ export function needsDesk(status: StationStatus | undefined): boolean {
   return status === "thinking" || status === "working" || status === "failed";
 }
 
+/** A meeting with no recorded decision after this long is treated as over, so a crash never looks like a live meeting. */
+export const MEETING_MAX_MINUTES = 15;
+
+/**
+ * An employee stands at the meeting table only while it is in a recorded boardroom meeting and not busy.
+ * Busy (thinking, working, failed) always wins: it goes to its desk.
+ */
+export function goesToMeeting(status: StationStatus | undefined, meetingSince: string | null | undefined, now: number): boolean {
+  if (!meetingSince || needsDesk(status)) return false;
+  const age = now - Date.parse(meetingSince);
+  return age >= 0 && age < MEETING_MAX_MINUTES * 60_000;
+}
+
 /** An agent is "quiet" when it is busy but nothing has been recorded for this many seconds. */
 export const QUIET_AFTER_SECONDS = 20;
 

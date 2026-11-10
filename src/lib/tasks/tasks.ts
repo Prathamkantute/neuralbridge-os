@@ -649,7 +649,7 @@ async function boardroom(ctx: Ctx, i: number, worker: StaffView, reviewer: Staff
   const attendees = [worker, reviewer, lead].filter((s): s is StaffView => !!s?.runsOn && !seen.has(s.id) && !!seen.add(s.id));
   const opts = { projectId: t.project_id, taskId: t.id, stepIndex: i + 1, logDir: ctx.dir, startedBy: "ceo" as const, label: `Boardroom: ${step.title}` };
   await say(t.id, {
-    step: i + 1, from: ctx.manager, to: "team", kind: "meeting",
+    step: i + 1, from: chair?.id ?? ctx.manager, to: "team", kind: "meeting",
     text: `Boardroom meeting on step ${i + 1} (${step.title}): ${blockingCount(review)} problem(s) left after ${MAX_REVIEWS} reviews. In the room: ${[...attendees, ...(chair ? [chair] : [])].map((s) => s.title).join(", ")}.`,
   });
   const facts = [

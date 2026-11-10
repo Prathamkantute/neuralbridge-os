@@ -123,8 +123,10 @@ function itemBounds(kind: string) {
 // ---------- main component ----------
 
 export function AgentWorld({
-  ref, agents, floor, waiting, tasks, connection, mock, selected, onSelect, onSimpleView, alwaysFull, exitHref, toolbar, office,
+  ref, agents, floor, waiting, tasks, connection, mock, selected, onSelect, onSimpleView, alwaysFull, exitHref, toolbar, office, onTalk,
 }: {
+  /** You pressed T next to a teammate. Defaults to opening its card. */
+  onTalk?(who: string): void;
   /** An HQ floor: its own saved office, its name on the sign, and its manager at the planning desk. */
   office?: { level: number; title: string; planner?: string; lobby?: boolean };
   ref?: Ref<WorldHandle>;
@@ -213,6 +215,7 @@ export function AgentWorld({
   const engineSelect = useEffectEvent((who: string | null) => onSelect(who));
   const engineCommit = useEffectEvent((L: Layout) => commit(L));
   const engineFlash = useEffectEvent((m: string) => flash(m, true));
+  const [near, setNear] = useState<string | null>(null);
   const layoutReady = layout != null;
   useEffect(() => {
     const c = canvasRef.current;
@@ -222,6 +225,7 @@ export function AgentWorld({
       onLayout: (L) => engineCommit(L),
       onEditPick: (p) => setPick(p),
       onEditError: (m) => engineFlash(m),
+      onNear: (who) => setNear(who),
       onPlaced: (p) => {
         setPick(p);
         setToolState({ kind: "select" });
@@ -403,10 +407,22 @@ export function AgentWorld({
         return;
       }
       if (e.key === "Escape" && full && !alwaysFull) setFull(false);
+      // Walk your own character: arrow keys or WASD; T talks to the teammate next to you; H goes back to your desk.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const dir = ({ ArrowUp: "up", w: "up", ArrowDown: "down", s: "down", ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right" } as const)[e.key as "w"];
+      if (dir) {
+        e.preventDefault();
+        engine.current?.walkYou(dir);
+      } else if ((e.key === "t" || e.key === "T") && near) {
+        if (onTalk) onTalk(near);
+        else onSelect(near);
+      } else if (e.key === "h" || e.key === "H") {
+        engine.current?.goHome();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, layout, tool, selItem, pick, apply, doUndo, doRedo, full, alwaysFull]);
+  }, [editing, layout, tool, selItem, pick, apply, doUndo, doRedo, full, alwaysFull, near, onTalk, onSelect]);
 
   // ---- derived view data ----
   const seats = useMemo(() => (layout ? resolveSeats(layout, names) : new Map()), [layout, names]);
@@ -591,6 +607,11 @@ export function AgentWorld({
     <section className={rootClass} aria-label="NeuralBridge Studio">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none select-none" aria-hidden />
       {!layout && <div className="absolute inset-0 grid place-items-center text-sm text-ink-3">Setting up your studio…</div>}
+      {layout && !editing && (
+        <div className="pointer-events-none absolute bottom-20 left-1/2 hidden -translate-x-1/2 rounded-full bg-ink/75 px-3 py-1 text-xs text-white sm:block">
+          {near ? `Press T to talk to ${agents.find((a) => a.name === near)?.label ?? near} · H back to your desk` : "Arrow keys walk you around the office"}
+        </div>
+      )}
 
       {/* Top bar */}
       <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">

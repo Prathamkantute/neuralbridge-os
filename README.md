@@ -156,8 +156,9 @@ In the HQ bar:
 - **Sound on/off**: off by default. A soft tick only while an agent is really writing, a bell when something reaches your desk, a chime when the lift arrives.
 - **Replay today**: a fast replay of everything recorded today (India time). **Back to live** returns.
 - The sky outside follows the time in India.
+- **Walk around:** on a computer, the arrow keys (or W A S D) walk your own character. Next to a teammate, press **T** to talk: the COO opens the brief dialog, anyone else opens their card. **H** takes you back to your desk.
 
-**Boardroom meetings.** When a step still fails after 3 reviews, the team meets before it comes to you: the worker, the reviewer and their manager each give a short view, and the manager decides. The meeting can only send the step back once with clear guidance, or pass it to you. It can never accept failing work, and anything about price, fees, budget, contracts, releases, deletions or new tools always comes to you. A review that could not run comes straight to you. You see the whole meeting on the task page (marked Boardroom) and as speech bubbles on the floor.
+**Boardroom meetings.** When a step still fails after 3 reviews, the team meets before it comes to you: the worker, the reviewer and their manager each give a short view, and the manager decides. The meeting can only send the step back once with clear guidance, or pass it to you. It can never accept failing work, and anything about price, fees, budget, contracts, releases, deletions or new tools always comes to you. A review that could not run comes straight to you. You see the whole meeting on the task page (marked Boardroom) and as speech bubbles on the floor; once someone has spoken in it, they stand at their floor's meeting table (when not busy) until the decision.
 
 **Company page** shows each employee's record, counted from the office conversation: hand-overs, reviews passed, fixes asked, reviews done and questions.
 

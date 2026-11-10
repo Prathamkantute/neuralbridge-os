@@ -43,6 +43,8 @@ export type Station = {
   pulse: number;
   /** The last thing this employee said in the office conversation, and when (a recorded message, never invented). */
   said: { text: string; at: string } | null;
+  /** When this employee joined a boardroom meeting (it spoke in one), until the meeting's decision is recorded. */
+  meetingSince: string | null;
 };
 
 export type FloorEvent = {
@@ -72,7 +74,7 @@ export function displayName(key: string): string {
 function blank(): Station {
   return {
     status: "idle", runId: null, label: "", ticker: "", provider: null, model: null, startedAt: null, lastEventAt: null,
-    tokensIn: null, tokensOut: null, error: null, taskId: null, documentId: null, pulse: 0, said: null,
+    tokensIn: null, tokensOut: null, error: null, taskId: null, documentId: null, pulse: 0, said: null, meetingSince: null,
   };
 }
 
@@ -132,7 +134,7 @@ export function applyEvent(state: FloorState, e: FloorEvent): { state: FloorStat
         next.stations[agent] = {
           ...blank(),
           status: "thinking", runId: e.run_id, label: String(d.label ?? ""), provider: (d.provider as string) ?? null,
-          model: (d.model as string) ?? null, startedAt: e.at, lastEventAt: e.at, taskId: e.task_id, documentId: e.document_id, pulse: cur.pulse,
+          model: (d.model as string) ?? null, startedAt: e.at, lastEventAt: e.at, taskId: e.task_id, documentId: e.document_id, pulse: cur.pulse, meetingSince: cur.meetingSince,
         };
         next.log = log(next, e, `${displayName(agent)} started${d.label ? `: ${d.label}` : ""}.`);
         break;
@@ -152,6 +154,11 @@ export function applyEvent(state: FloorState, e: FloorEvent): { state: FloorStat
         break;
       case "message":
         next.stations[agent] = { ...cur, said: { text: String(d.text ?? ""), at: e.at } };
+        // Boardroom: speaking to the team puts you in the room; the decision (said to someone) ends the meeting for all.
+        if (d.kind === "meeting") {
+          if (d.to === "team") next.stations[agent] = { ...next.stations[agent], meetingSince: cur.meetingSince ?? e.at };
+          else for (const k of Object.keys(next.stations)) if (next.stations[k].meetingSince) next.stations[k] = { ...next.stations[k], meetingSince: null };
+        }
         next.log = log(next, e, `${displayName(agent)}: ${String(d.text ?? "").slice(0, 120)}`);
         break;
       case "run_finished":
