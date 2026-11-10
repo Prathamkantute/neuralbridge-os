@@ -8,6 +8,7 @@ import {
 } from "@/lib/floor-state";
 import { AgentWorld, type WorldHandle, type WorldTask } from "./world/AgentWorld";
 import { employeeOf, toStaffEvent } from "@/lib/org";
+import { Building } from "./hq/Building";
 
 export type AgentMeta = { name: AgentKey; label: string; role: string; provider: string; model: string | null; color?: string; badge?: string; note?: string; level?: number };
 
@@ -190,7 +191,7 @@ export function AgentFloor({
   const names = useMemo(() => all.map((a) => a.name), [all]);
   const labelOf = useCallback((n: string) => all.find((a) => a.name === n)?.label ?? displayName(n), [all]);
   const [floor, setFloor] = useState<FloorState>(() => emptyFloor(all.map((a) => a.name)));
-  const [view, setView] = useState<"studio" | "simple">("studio");
+  const [view, setView] = useState<"building" | "studio" | "simple">(hq ? "building" : "studio");
   const world = useRef<WorldHandle>(null);
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   const [tasks, setTasks] = useState<WorldTask[]>([]);
@@ -400,7 +401,7 @@ export function AgentFloor({
       /* default view */
     }
   }, []);
-  const chooseView = (v: "studio" | "simple") => {
+  const chooseView = (v: "building" | "studio" | "simple") => {
     setView(v);
     try {
       window.localStorage.setItem("nb-floor-view", v);
@@ -430,6 +431,7 @@ export function AgentFloor({
   // Pick a floor of the HQ. Lives in the studio's own top bar so it is there in full screen and on phones.
   const floorPicker = hq ? (
     <label className="flex items-center gap-1.5 text-xs">
+      <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => chooseView("building")}>Whole building</button>
       <span className="font-semibold">Floor</span>
       <select aria-label="Floor" className="field !w-auto !py-1 text-xs" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
         {[...hq.floors].sort((x, y) => y.level - x.level).map((fl) => {
@@ -444,6 +446,28 @@ export function AgentFloor({
       </select>
     </label>
   ) : null;
+
+  if (hq && view === "building") {
+    return (
+      <section aria-label={title ?? "NeuralBridge HQ"}>
+        <Building
+          ref={world}
+          staff={hq.staff}
+          floors={hq.floors}
+          stations={floor.stations}
+          waiting={waiting}
+          openTasks={tasks.filter((t) => !["done", "cancelled"].includes(t.status)).length}
+          mock={mock}
+          now={now}
+          onEnterFloor={(l) => {
+            setLevel(l);
+            chooseView("studio");
+          }}
+        />
+        <p className="sr-only" aria-live="polite">{announce}</p>
+      </section>
+    );
+  }
 
   if (view === "studio") {
     return (

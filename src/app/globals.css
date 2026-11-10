@@ -470,3 +470,28 @@ h3 {
     opacity: 0.2;
   }
 }
+
+/* NeuralBridge HQ building: transform and opacity only (CLAUDE.md rule 9). */
+.hq-typing {
+  transform-box: fill-box;
+  animation: hq-bob 0.45s ease-in-out infinite alternate;
+}
+.hq-think {
+  animation: hq-blink 1.2s ease-in-out infinite;
+}
+@keyframes hq-bob {
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes hq-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hq-typing,
+  .hq-think {
+    animation: none;
+  }
+}

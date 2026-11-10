@@ -148,6 +148,9 @@ Limits today: reviewers read the work and the files it changed, but tests are no
 
 ## 2f. The Agent Floor
 
+**NeuralBridge HQ (the whole building).** The Agent Floor opens on the whole building at once: 11 floors, every employee at a desk on their floor, your CEO cabin on the top floor, the lift on the left, and the lobby with reception and a floor directory on floor 1. Click a floor or use the arrow keys to walk; Up and Down ride the lift. Click a floor sign (or press Enter) to step into that floor's full office, and **Whole building** to come back. Click a robot to see who it is and what it is doing. Robots type, talk and pass papers only when real work is recorded; faded robots are roles that are not active yet. The live board on floor 10 and the board in your cabin show real counts.
+
+
 Open **Agent Floor** in the sidebar, the **Live floor** tab on a project, or the live panel on a task.
 
 **Studio (default).** A full-screen office where every agent is a small robot at its own desk, and you sit at the big desk. Open **Agent Floor** in the sidebar; on a project's **Live floor** tab or a task page, press **Full screen**. **Back to app** (or Esc) leaves it.
