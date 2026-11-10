@@ -8,7 +8,7 @@ import {
 } from "@/lib/floor-state";
 import { AgentWorld, type WorldHandle, type WorldTask } from "./world/AgentWorld";
 import { employeeOf, toStaffEvent } from "@/lib/org";
-import { Building } from "./hq/Building";
+import { Lift, Outside, type FloorRow } from "./hq/Hq";
 
 export type AgentMeta = { name: AgentKey; label: string; role: string; provider: string; model: string | null; color?: string; badge?: string; note?: string; level?: number };
 
@@ -171,7 +171,8 @@ export function AgentFloor({
         : agents,
     [hq, agents],
   );
-  const [level, setLevel] = useState(() => (hq?.floors.some((f) => f.level === 11) ? 11 : (hq?.floors[0]?.level ?? 0)));
+  // You arrive at the lobby (the lowest floor) and take the lift from there.
+  const [level, setLevel] = useState(() => (hq ? Math.min(...hq.floors.map((f) => f.level)) : 0));
   const shown = useMemo(() => (hq ? all.filter((a) => a.level === level) : agents), [hq, all, level, agents]);
   const floorInfo = hq?.floors.find((f) => f.level === level);
   // The planning desk goes to the most senior active person on this floor (whose manager works elsewhere).
@@ -191,7 +192,8 @@ export function AgentFloor({
   const names = useMemo(() => all.map((a) => a.name), [all]);
   const labelOf = useCallback((n: string) => all.find((a) => a.name === n)?.label ?? displayName(n), [all]);
   const [floor, setFloor] = useState<FloorState>(() => emptyFloor(all.map((a) => a.name)));
-  const [view, setView] = useState<"building" | "studio" | "simple">(hq ? "building" : "studio");
+  const [view, setView] = useState<"outside" | "studio" | "simple">(hq ? "outside" : "studio");
+  const [inLift, setInLift] = useState(false);
   const world = useRef<WorldHandle>(null);
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   const [tasks, setTasks] = useState<WorldTask[]>([]);
@@ -401,7 +403,7 @@ export function AgentFloor({
       /* default view */
     }
   }, []);
-  const chooseView = (v: "building" | "studio" | "simple") => {
+  const chooseView = (v: "outside" | "studio" | "simple") => {
     setView(v);
     try {
       window.localStorage.setItem("nb-floor-view", v);
@@ -428,39 +430,41 @@ export function AgentFloor({
     </div>
   ) : null;
 
-  // Pick a floor of the HQ. Lives in the studio's own top bar so it is there in full screen and on phones.
-  const floorPicker = hq ? (
-    <label className="flex items-center gap-1.5 text-xs">
-      <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => chooseView("building")}>Whole building</button>
-      <span className="font-semibold">Floor</span>
-      <select aria-label="Floor" className="field !w-auto !py-1 text-xs" value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-        {[...hq.floors].sort((x, y) => y.level - x.level).map((fl) => {
-          const people = all.filter((p) => p.level === fl.level);
-          const busyHere = people.filter((p) => ["thinking", "working"].includes(floor.stations[p.name]?.status ?? "")).length;
-          return (
-            <option key={fl.level} value={fl.level}>
-              {fl.level} · {fl.name} ({people.length}{busyHere ? `, ${busyHere} working` : ""})
-            </option>
-          );
-        })}
-      </select>
-    </label>
+  // ---- the HQ: outside, the lobby, the lift ----
+  const rows: FloorRow[] = hq
+    ? hq.floors.map((fl) => {
+        const people = all.filter((p) => p.level === fl.level);
+        return { level: fl.level, name: fl.name, people: people.length, working: people.filter((p) => ["thinking", "working"].includes(floor.stations[p.name]?.status ?? "")).length };
+      })
+    : [];
+  const lowest = hq ? Math.min(...hq.floors.map((fl) => fl.level)) : 0;
+  const hqBar = hq ? (
+    <div className="flex items-center gap-1.5 text-xs">
+      <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => chooseView("outside")}>Outside</button>
+      <button type="button" className="btn btn-terra !px-2.5 !py-1 text-xs" onClick={() => setInLift(true)}>Lift</button>
+      <span className="hidden truncate font-semibold sm:inline">Floor {level} · {floorInfo?.name}</span>
+    </div>
+  ) : null;
+  const lift = hq && inLift ? (
+    <Lift
+      floors={rows}
+      current={level}
+      onClose={() => setInLift(false)}
+      onArrive={(l) => {
+        setLevel(l);
+        setInLift(false);
+        chooseView("studio");
+      }}
+    />
   ) : null;
 
-  if (hq && view === "building") {
+  if (hq && view === "outside") {
     return (
       <section aria-label={title ?? "NeuralBridge HQ"}>
-        <Building
-          ref={world}
-          staff={hq.staff}
-          floors={hq.floors}
-          stations={floor.stations}
-          waiting={waiting}
-          openTasks={tasks.filter((t) => !["done", "cancelled"].includes(t.status)).length}
-          mock={mock}
-          now={now}
-          onEnterFloor={(l) => {
-            setLevel(l);
+        <Outside
+          floors={rows}
+          onEnter={() => {
+            setLevel(lowest);
             chooseView("studio");
           }}
         />
@@ -474,7 +478,7 @@ export function AgentFloor({
       <section aria-label={title ?? "Agent Floor"}>
         <AgentWorld
           key={hq ? level : "studio"}
-          office={hq && floorInfo ? { level, title: floorInfo.name, planner } : undefined}
+          office={hq && floorInfo ? { level, title: floorInfo.name, planner, lobby: level === lowest } : undefined}
           ref={world}
           agents={shown}
           floor={floor}
@@ -487,8 +491,9 @@ export function AgentFloor({
           onSimpleView={() => chooseView("simple")}
           alwaysFull={fullPage}
           exitHref={fullPage ? "/" : undefined}
-          toolbar={hq ? floorPicker : replayControls}
+          toolbar={hq ? hqBar : replayControls}
         />
+        {lift}
         <p className="sr-only" aria-live="polite">{announce}</p>
       </section>
     );

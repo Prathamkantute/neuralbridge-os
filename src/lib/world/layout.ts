@@ -230,6 +230,108 @@ export function parseLayout(raw: unknown): { ok: true; layout: Layout } | { ok: 
   return { ok: true, layout: L };
 }
 
+// ---------- the HQ lobby (floor 1) ----------
+
+/**
+ * The starting lobby: branded walls, reception counters with the delivery team behind them, a waiting area,
+ * the lift corner and the entrance. Same studio artwork as every floor; only the arrangement differs.
+ */
+export function lobbyLayout(agents: string[]): Layout {
+  const cols = 24;
+  const rows = 18;
+  const floor = new Array<string>(cols * rows).fill("tile_check");
+  const paint = (x0: number, y0: number, x1: number, y1: number, m: string) => {
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) floor[y * cols + x] = m;
+  };
+  paint(6, 0, 17, 7, "oak");
+  paint(0, 9, 8, 17, "carpet_indigo");
+  paint(18, 0, 23, 7, "concrete");
+  paint(10, 13, 14, 17, "concrete");
+
+  const wallRight = Array.from({ length: cols }, (_, x) => (x >= 18 ? "panel" : x >= 6 ? "navy" : "cream"));
+  const wallLeft = Array.from({ length: rows }, (_, y) => (y <= 8 ? "cream" : "sky"));
+
+  const d: Draft = { items: [], wallItems: [], seats: {} };
+  let n = 0;
+  const add = (kind: string, x: number, y: number, extra: Partial<FloorItem> = {}) => {
+    const id = `${kind.replace(/_/g, "-")}-${++n}`;
+    d.items.push({ id, kind, x, y, rot: 0, ...extra });
+    return id;
+  };
+  const wall = (kind: string, side: WallSide, at: number, color?: number) => d.wallItems.push({ id: `w-${kind.replace(/_/g, "-")}-${++n}`, kind, wall: side, at, ...(color != null ? { color } : {}) });
+
+  // Branded walls
+  wall("window_wide", "right", 2);
+  wall("logo", "right", 8);
+  wall("clock", "right", 11);
+  wall("logo", "right", 13);
+  wall("noticeboard", "right", 16);
+  wall("window", "right", 21);
+  wall("art", "left", 2, 1);
+  wall("window_wide", "left", 5);
+  wall("window", "left", 10);
+  wall("art", "left", 13, 2);
+  wall("wall_shelf", "left", 15);
+
+  // Reception: the delivery team works behind the counters
+  const deskSlots: [number, number][] = [[8, 2], [11, 2], [14, 2], [8, 4], [11, 4], [14, 4]];
+  const desks = deskSlots.map(([x, y]) => add("desk", x, y, { color: 2 }));
+  for (const x of [8, 10, 12, 14]) add("counter", x, 6);
+  add("plant_round", 7, 6);
+  add("plant_tall", 16, 1);
+  add("sign", 16, 6, { text: "Reception", color: 1 });
+
+  // Lift corner
+  for (const y of [0, 1, 2, 3]) add("divider", 18, y);
+  add("sign", 20, 4, { text: "Lift", color: 0 });
+  add("plant_tall", 23, 0);
+  add("water", 22, 5);
+
+  // Waiting area, coffee and the pets
+  add("bamboo", 0, 1);
+  add("coffee", 0, 4);
+  add("counter", 1, 6);
+  add("fish_tank", 0, 9);
+  add("sofa", 2, 10, { color: 3 });
+  add("rug", 2, 12, { color: 1 });
+  add("coffee_table", 2, 13);
+  add("armchair", 5, 12, { color: 4 });
+  add("lamp", 5, 10);
+  add("sofa", 2, 15, { color: 3 });
+  add("plant_tall", 0, 16);
+  add("jaguar_bed", 5, 16);
+  add("hamster_home", 6, 14);
+  add("pet_bowl", 7, 16);
+  add("sign", 7, 9, { text: "Waiting area", color: 4 });
+
+  // Entrance and a table for client visits
+  add("planter", 8, 15);
+  add("planter", 15, 15);
+  add("sign", 12, 11, { text: "Welcome to NeuralBridge", color: 1 });
+  add("meeting_table", 16, 11);
+  add("flowers", 18, 11);
+  add("plant_round", 15, 9);
+
+  // Your desk when you are down here
+  const yourDesk = add("boss_desk", 19, 14, { color: 2 });
+  add("sign", 22, 13, { text: "CEO desk", color: 3 });
+  add("lamp", 23, 16);
+
+  d.seats[YOU] = yourDesk;
+  agents.filter((a) => a !== YOU).forEach((a, i) => {
+    if (desks[i]) d.seats[a] = desks[i];
+  });
+
+  return {
+    version: 1, cols, rows, floor, wallLeft, wallRight, items: d.items, wallItems: d.wallItems, seats: d.seats,
+    pets: [
+      { id: "pet-jaguar", kind: "jaguar", name: "Sheru" },
+      { id: "pet-panda", kind: "panda", name: "Momo" },
+      { id: "pet-hamster", kind: "hamster", name: "Laddoo" },
+    ],
+  };
+}
+
 // ---------- the starting office ----------
 
 type Draft = { items: FloorItem[]; wallItems: WallItem[]; seats: Record<string, string> };

@@ -11,7 +11,7 @@ import { elapsedText, silentFor, waitingLabel, type FloorState, type LogLine, ty
 import { FLOORS, ITEMS, PET_KINDS, PET_LABEL, WALL_ITEMS, WALLS, itemDef, wallItemDef, type Category } from "@/lib/world/catalog";
 import * as ed from "@/lib/world/editor";
 import { toScreen } from "@/lib/world/iso";
-import { defaultLayout, footprint, MAX_SIZE, MIN_SIZE, resolveSeats, YOU, type Layout } from "@/lib/world/layout";
+import { defaultLayout, lobbyLayout, footprint, MAX_SIZE, MIN_SIZE, resolveSeats, YOU, type Layout } from "@/lib/world/layout";
 import { agentColor } from "@/lib/world/look";
 import { drawItem } from "./draw-furniture";
 import { drawFloorSwatch, drawWallSwatch, wallItemDraw } from "./draw-room";
@@ -126,7 +126,7 @@ export function AgentWorld({
   ref, agents, floor, waiting, tasks, connection, mock, selected, onSelect, onSimpleView, alwaysFull, exitHref, toolbar, office,
 }: {
   /** An HQ floor: its own saved office, its name on the sign, and its manager at the planning desk. */
-  office?: { level: number; title: string; planner?: string };
+  office?: { level: number; title: string; planner?: string; lobby?: boolean };
   ref?: Ref<WorldHandle>;
   agents: WorldAgent[];
   floor: FloorState;
@@ -142,7 +142,7 @@ export function AgentWorld({
   toolbar?: ReactNode;
 }) {
   const layoutUrl = office ? `/api/studio/layout?floor=${office.level}` : "/api/studio/layout";
-  const startingOffice = (n: string[]) => defaultLayout(n, office ? { title: office.title, planner: office.planner } : {});
+  const startingOffice = (n: string[]) => (office?.lobby ? lobbyLayout(n) : defaultLayout(n, office ? { title: office.title, planner: office.planner } : {}));
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engine = useRef<StudioEngine | null>(null);
   const [full, setFull] = useState(alwaysFull);
