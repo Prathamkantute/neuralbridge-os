@@ -1,6 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+/** The hour in India right now (0-23). Read after mount so server and browser agree. */
+function useIndiaHour(): number | null {
+  return useSyncExternalStore(
+    (cb) => {
+      const t = setInterval(cb, 60_000);
+      return () => clearInterval(t);
+    },
+    () => Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false })) % 24,
+    () => null,
+  );
+}
 
 /**
  * NeuralBridge HQ: the tower from outside, and the lift. Inside, every floor is the studio (AgentWorld).
@@ -16,13 +28,16 @@ export function Outside({ floors, onEnter }: { floors: FloorRow[]; onEnter(): vo
   const towerTop = 120;
   const towerH = floors.length * fh;
   const ground = towerTop + towerH;
+  const hour = useIndiaHour();
+  const night = hour != null && (hour >= 19 || hour < 6);
+  const dusk = hour != null && (hour === 18 || hour === 6);
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-[#e9eff4]">
       <svg viewBox="0 0 900 760" className="mx-auto block max-h-[78vh] w-full" role="img" aria-label="The NeuralBridge HQ tower from outside">
         <defs>
           <linearGradient id="nb-sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#bcd4e6" />
-            <stop offset="0.7" stopColor="#f3e7d3" />
+            <stop offset="0" stopColor={night ? "#0e1a2e" : dusk ? "#5d6f9c" : "#bcd4e6"} />
+            <stop offset="0.7" stopColor={night ? "#24324d" : dusk ? "#f0a878" : "#f3e7d3"} />
           </linearGradient>
           <linearGradient id="nb-front" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#2c4a6b" />
@@ -42,7 +57,9 @@ export function Outside({ floors, onEnter }: { floors: FloorRow[]; onEnter(): vo
           </linearGradient>
         </defs>
         <rect width="900" height="760" fill="url(#nb-sky)" />
-        <circle cx="760" cy="110" r="46" fill="#fff4d6" opacity="0.8" />
+        <circle cx="760" cy="110" r="46" fill={night ? "#e8ecf5" : "#fff4d6"} opacity={night ? 0.9 : 0.8} />
+        {night && <circle cx="778" cy="98" r="40" fill="#0e1a2e" />}
+        {night && Array.from({ length: 40 }, (_, i) => <circle key={i} cx={(i * 197) % 900} cy={(i * 89) % 330} r={i % 3 === 0 ? 1.6 : 1} fill="#fff" opacity="0.7" />)}
         {[[40, 380, 120], [150, 440, 90], [620, 400, 110], [760, 350, 100]].map(([x, y, w]) => (
           <rect key={x} x={x} y={y} width={w} height={ground - y} fill="#9fb3c4" opacity="0.55" />
         ))}
@@ -87,7 +104,7 @@ export function Outside({ floors, onEnter }: { floors: FloorRow[]; onEnter(): vo
         ))}
       </svg>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-4 py-3">
-        <p className="text-sm text-ink-2">Lit windows: floors where someone is working right now.</p>
+        <p className="text-sm text-ink-2">{hour == null ? "" : `${night ? "Night" : "Day"} in Amravati. `}Lit windows: floors where someone is working right now.</p>
         <button type="button" className="btn btn-terra" onClick={onEnter}>Enter the lobby</button>
       </div>
     </div>

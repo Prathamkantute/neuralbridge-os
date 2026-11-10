@@ -9,6 +9,7 @@ import {
 import { AgentWorld, type WorldHandle, type WorldTask } from "./world/AgentWorld";
 import { employeeOf, toStaffEvent } from "@/lib/org";
 import { Lift, Outside, type FloorRow } from "./hq/Hq";
+import { BriefDialog, WarRooms, blip, type WarRoom } from "./hq/Extras";
 
 export type AgentMeta = { name: AgentKey; label: string; role: string; provider: string; model: string | null; color?: string; badge?: string; note?: string; level?: number };
 
@@ -158,8 +159,14 @@ function YouDesk({ waiting }: { waiting: Waiting[] }) {
 type Line = { x1: number; y1: number; x2: number; y2: number; key: string };
 
 export function AgentFloor({
-  agents, project, task, mock, title, fullPage = false, hq,
-}: { agents: AgentMeta[]; project?: string; task?: string; mock: boolean; title?: string; fullPage?: boolean; hq?: HqView }) {
+  agents, project, task, mock, title, fullPage = false, hq, rooms = [],
+}: { agents: AgentMeta[]; project?: string; task?: string; mock: boolean; title?: string; fullPage?: boolean; hq?: HqView; rooms?: WarRoom[] }) {
+  const [dialog, setDialog] = useState<"brief" | "rooms" | null>(null);
+  const [sound, setSound] = useState(false);
+  const soundRef = useRef(false);
+  useEffect(() => {
+    soundRef.current = sound;
+  }, [sound]);
   // With the HQ, everyone on every floor is tracked; the office shows one floor at a time.
   const all = useMemo<AgentMeta[]>(
     () =>
@@ -274,6 +281,11 @@ export function AgentFloor({
   const apply = useCallback(
     (raw: FloorEvent) => {
       const e = toStaff(raw);
+      // Office sounds, only for recorded events: a tick for streamed text, a bell when something reaches your desk.
+      if (soundRef.current && !replaying.current) {
+        if (e.type === "output_chunk") blip("type");
+        else if (e.type === "awaiting_approval") blip("bell");
+      }
       const { state, packets } = applyEvent(floorRef.current, e);
       if (state === floorRef.current) return;
       floorRef.current = state;
@@ -442,6 +454,9 @@ export function AgentFloor({
     <div className="flex items-center gap-1.5 text-xs">
       <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => chooseView("outside")}>Outside</button>
       <button type="button" className="btn btn-terra !px-2.5 !py-1 text-xs" onClick={() => setInLift(true)}>Lift</button>
+      <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setDialog("brief")}>Talk to the COO</button>
+      <button type="button" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setDialog("rooms")}>War rooms</button>
+      <button type="button" aria-pressed={sound} title="Office sounds" className="btn btn-ghost !bg-white !px-2.5 !py-1 text-xs" onClick={() => setSound((v) => !v)}>{sound ? "Sound on" : "Sound off"}</button>
       <span className="hidden truncate font-semibold sm:inline">Floor {level} · {floorInfo?.name}</span>
     </div>
   ) : null;
@@ -451,6 +466,7 @@ export function AgentFloor({
       current={level}
       onClose={() => setInLift(false)}
       onArrive={(l) => {
+        if (soundRef.current) blip("chime");
         setLevel(l);
         setInLift(false);
         chooseView("studio");
@@ -494,6 +510,8 @@ export function AgentFloor({
           toolbar={hq ? hqBar : replayControls}
         />
         {lift}
+        {dialog === "brief" && <BriefDialog rooms={rooms} onClose={() => setDialog(null)} />}
+        {dialog === "rooms" && <WarRooms rooms={rooms} onClose={() => setDialog(null)} />}
         <p className="sr-only" aria-live="polite">{announce}</p>
       </section>
     );
