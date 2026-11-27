@@ -56,3 +56,22 @@ describe("tell the office", () => {
     expect(long.endsWith("...")).toBe(true);
   });
 });
+
+describe("lessons suggested by reviews", () => {
+  const review = (lines: string[]) => `2 problem(s) to fix. Summary.\n${lines.join("\n")}`;
+  it("suggests repeated blocking findings first, never warnings or the app's own test results", async () => {
+    const { suggestFrom } = await import("../src/lib/lessons");
+    const s = suggestFrom([
+      review(["- (blocking) The scope has no exclusions section. [quote: \"Scope\"]", "- (warning) Could be shorter."]),
+      review(["- (blocking) The scope has no exclusions section.", "- (blocking) The tests failed when the app ran them."]),
+      review(["- (blocking) A date is not in the register."]),
+    ], []);
+    expect(s[0]).toEqual({ text: "The scope has no exclusions section.", times: 2 });
+    expect(s.map((x) => x.text)).not.toContain("Could be shorter.");
+    expect(s.some((x) => x.text.startsWith("The tests"))).toBe(false);
+  });
+  it("leaves out what was already taught", async () => {
+    const { suggestFrom } = await import("../src/lib/lessons");
+    expect(suggestFrom([review(["- (blocking) A date is not in the register."])], ["A date is not in the register."])).toEqual([]);
+  });
+});

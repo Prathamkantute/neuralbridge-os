@@ -62,6 +62,42 @@ export async function retireLesson(id: number): Promise<void> {
   await audit({ actor: operator(), action: "employee.unteach", entity: "employee", entityId: r.employee, detail: { lesson: id } });
 }
 
+/**
+ * Lessons the reviews suggest: the blocking problems reviewers found in an employee's work, most frequent first,
+ * leaving out ones already taught and the app's own test results. Only a suggestion: nothing is learned until
+ * Pratham presses Teach. Pure, tested.
+ */
+export function suggestFrom(reviewTexts: string[], taught: string[]): { text: string; times: number }[] {
+  const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim().slice(0, 50);
+  const known = new Set(taught.map(key));
+  const seen = new Map<string, { text: string; times: number }>();
+  for (const t of reviewTexts) {
+    for (const line of t.split("\n")) {
+      const m = /^- \(blocking\) (.+?)(?: \[quote: .*\])?$/.exec(line.trim());
+      if (!m || m[1].startsWith("The tests")) continue;
+      const k = key(m[1]);
+      if (!k || known.has(k)) continue;
+      const cur = seen.get(k);
+      if (cur) cur.times++;
+      else seen.set(k, { text: m[1].slice(0, 300), times: 1 });
+    }
+  }
+  return [...seen.values()].sort((a, b) => b.times - a.times).slice(0, 3);
+}
+
+export async function suggestedLessons(): Promise<Map<string, { text: string; times: number }[]>> {
+  const rows = await all<{ to_who: string; text: string }>("SELECT to_who, text FROM task_messages WHERE kind='review' ORDER BY id DESC LIMIT 500");
+  const taught = await allLessons();
+  const by = new Map<string, string[]>();
+  for (const r of rows) by.set(r.to_who, [...(by.get(r.to_who) ?? []), r.text]);
+  const out = new Map<string, { text: string; times: number }[]>();
+  for (const [who, texts] of by) {
+    const s = suggestFrom(texts, (taught.get(who) ?? []).map((l) => l.text));
+    if (s.length) out.set(who, s);
+  }
+  return out;
+}
+
 /** The department's playbook (config/playbooks/<dept>.md): how good work looks in that department. */
 export function playbook(dept: string): string {
   if (!/^[a-z]+$/.test(dept)) return "";

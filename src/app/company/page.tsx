@@ -3,7 +3,7 @@ import { hqData, loadOrg } from "@/lib/org-store";
 import { ActionForm } from "@/components/ActionForm";
 import { PageTitle, StatusBadge } from "@/components/ui";
 import { pauseEmployeeAction, retireLessonAction, teachAction } from "@/app/actions";
-import { allLessons } from "@/lib/lessons";
+import { allLessons, suggestedLessons } from "@/lib/lessons";
 import { VoiceNote } from "@/components/VoiceNote";
 import { all } from "@/lib/db";
 
@@ -53,6 +53,7 @@ export default async function CompanyPage() {
   const active = data.staff.filter((s) => s.active && !s.paused).length;
   const stats = await staffStats();
   const lessons = await allLessons().catch(() => new Map());
+  const suggested = await suggestedLessons().catch(() => new Map<string, { text: string; times: number }[]>());
 
   return (
     <>
@@ -114,6 +115,22 @@ export default async function CompanyPage() {
                             </li>
                           ))}
                         </ul>
+                        {(suggested.get(s.id) ?? []).length > 0 && (
+                          <div className="mt-2">
+                            <div className="text-xs font-semibold text-ink-2">Suggested from reviews of their work (nothing is learned until you press Teach)</div>
+                            <ul className="mt-1 space-y-1">
+                              {(suggested.get(s.id) ?? []).map((g) => (
+                                <li key={g.text} className="flex items-start justify-between gap-2">
+                                  <span className="min-w-0 text-ink-2">{g.text} <span className="text-xs text-ink-3">({g.times}x)</span></span>
+                                  <ActionForm action={teachAction} submit="Teach this" variant="ghost" className="shrink-0">
+                                    <input type="hidden" name="employee" value={s.id} />
+                                    <input type="hidden" name="text" value={`Avoid this problem reviewers found in your work: ${g.text}`.slice(0, 600)} />
+                                  </ActionForm>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                         <ActionForm action={teachAction} submit="Teach" variant="ghost" resetOnOk className="mt-2 space-y-2">
                           <input type="hidden" name="employee" value={s.id} />
                           <VoiceNote name="text" rows={2} placeholder="A lesson for every job from now on" />
