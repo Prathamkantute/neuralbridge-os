@@ -151,9 +151,20 @@ Limits today: reviewers read the work and the files it changed, but tests are no
 **Tell the office** (top of the Dashboard, or the menu) is one box for everything. Type, or press **Speak** and talk; check the words, then send.
 - **New client or new project:** give the client and project names. They are created, your words are saved as the project's first file, and the COO plans the work.
 - **Work for a project:** a new task for the office.
-- **Note to a task in progress:** a change or an idea. The plan, every next step and every review must follow it; a newer note wins over the brief. To stop a task, use Cancel on its page.
+- **Note to a task in progress:** a change or an idea. The plan, every next step and every review must follow it; a newer note wins over the brief. To stop a task, even while it is working, press **Stop task** on its page: the call already under way finishes, then nothing else runs. **Plan again** restarts it.
 
 **Teaching employees.** The AI models are not retrained. Instead, each employee gets its department's playbook (`config/playbooks`) and every lesson you teach it, word for word, on every job. Teach from a task page ("Teach a lesson", for anyone who worked on it) or from the Company page (each employee's "Lessons and teach"). Retire a lesson there when it no longer applies; it stays in the history.
+
+The Company page also **suggests lessons** from real reviews: the problems reviewers found most often in an employee's work. Press **Teach this** to make one a lesson; nothing is learned until you do.
+
+## 2e4. Safety nets: spending limits, alerts, real tests, quality checks, backups
+
+- **Spending limits.** In `config/budget.json` set `daily_usd` (per India-time day) and `per_task_usd`. There is no default: until you set them, agents can spend without a limit (Settings warns you). With a limit set, every call checks it first; when it is used up, or a run has no known price so the limit cannot be checked, agents stop and the task shows why. Settings shows today's spend.
+- **Phone alerts.** Create a Telegram bot (talk to @BotFather in Telegram, send `/newbot`, copy the token), send your bot one message, then get your chat id from `https://api.telegram.org/bot<token>/getUpdates`. Put `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` and optionally `NB_APP_URL=http://127.0.0.1:3100` in `.env.local` and restart. You get a message whenever something waits for you. It says only what kind of thing is waiting, never client names or details.
+- **The testing team really tests.** Every change an employee makes in a project's `workspace/` is saved in that folder's own git history (never pushed). If the workspace has `nb-test.json` (`{"image": "...", "command": "..."}`), the app runs the tests itself in Docker with no network, and failing or unrun tests block the review. Docker images must be allowed by you in `config/sandbox.json` (a new image is a new tool). Start Docker Desktop before code work.
+- **Quality checks.** `npm run eval` gives made-up sample jobs (`config/evals/cases.json`) to the real employees and checks the answers by code: no invented prices or dates, unknowns marked, reviewers catching invented facts. Run it after changing a prompt, playbook, lesson or model; the Company page shows the last score. It uses your API keys, so it costs a little.
+- **Restarts.** If the app stops, tasks that were planning show "Plan again" and tasks that were working show "Resume". Nothing looks busy that is not.
+- **Client update.** Each project has a **Client update** tab: a progress note built only from records (stage, documents approved as client-ready, open decisions, what the work waits for, risks). Edit, copy and send it yourself.
 
 ## 2f. The Agent Floor
 
@@ -283,7 +294,7 @@ Everything is in the `data/` folder:
   - `tasks/`: every agent's input and output
   - `workspace/`: code written by the Coder
 
-**Back up the whole `data/` folder regularly**, for example by copying it to Google Drive every week. It holds client information, so do not share it.
+**Back up regularly** with `npm run backup` (to `backups/<date-time>/`) or `npm run backup -- D:\Backups` (another folder or drive). It makes a safe copy of the database even while the app runs, plus every other data file, and never changes `data/`. Keep one copy off this laptop, for example in Google Drive. Backups hold client information, so do not share them.
 
 ## 6. Moving to the cloud later
 
@@ -299,7 +310,8 @@ The database is SQLite, which Turso also runs, so the code does not change. Crea
 
 - Agents read text files only (.md, .txt, .csv, .json, .html, .eml). PDFs and Word files are stored but not read.
 - There is no login, because it is for you alone on your own machine.
-- A running task step cannot be stopped midway.
+- Stopping a task waits for the AI call already under way to finish.
+- There is no online client portal: the app runs only on your laptop with no login. Use the Client update tab and send it yourself.
 - PDFs are made with the browser's "Save as PDF". Word files are generated directly.
 - Quotes and invoices are not emailed from the app, and GST e-invoicing (IRN) is not built.
 - Pipeline values are your own estimates; they are never used in client documents.
@@ -317,4 +329,6 @@ npm test            # unit tests: rules check, templates, money maths, workflow,
 npm run typecheck
 npm run lint
 npm run dev         # development mode with live reload
+npm run eval        # quality checks with the real employees (uses API keys)
+npm run backup      # safe copy of the database and data files
 ```
