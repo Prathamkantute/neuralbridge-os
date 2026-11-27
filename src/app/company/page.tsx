@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { PageTitle, StatusBadge } from "@/components/ui";
 import { pauseEmployeeAction, retireLessonAction, teachAction } from "@/app/actions";
 import { allLessons, suggestedLessons } from "@/lib/lessons";
+import { latestRun } from "@/lib/evals";
 import { VoiceNote } from "@/components/VoiceNote";
 import { all } from "@/lib/db";
 
@@ -53,6 +54,7 @@ export default async function CompanyPage() {
   const active = data.staff.filter((s) => s.active && !s.paused).length;
   const stats = await staffStats();
   const lessons = await allLessons().catch(() => new Map());
+  const evalRun = latestRun();
   const suggested = await suggestedLessons().catch(() => new Map<string, { text: string; times: number }[]>());
 
   return (
@@ -64,6 +66,14 @@ export default async function CompanyPage() {
         {active} of {data.staff.length} employees can take work. An employee is a role, not a running program: it works only when the
         manager gives it a step, through the agent shown, and costs nothing while idle. &quot;Not active yet&quot; roles have no agent and never get work.
         Pausing stops new work at once; work already running finishes. The structure is in <code>config/org.json</code>.
+      </p>
+      <p className="mb-6 max-w-3xl rounded-md bg-paper-2 px-3 py-2 text-sm text-ink-2">
+        <b>Quality checks.</b>{" "}
+        {evalRun
+          ? <>{evalRun.mock ? "[MOCK] " : ""}Last run {evalRun.at.slice(0, 16).replace("T", " ")}: {evalRun.results.filter((r) => r.pass).length} of {evalRun.results.length} sample jobs passed
+              {evalRun.results.some((r) => !r.pass) ? ` (failed: ${evalRun.results.filter((r) => !r.pass).map((r) => r.id).join(", ")})` : ""}.</>
+          : "Not run yet."}{" "}
+        Run <code>npm run eval</code> after changing a prompt, a playbook, a lesson or a model, and compare. Sample jobs: <code>config/evals/cases.json</code>.
       </p>
       <div className="space-y-6">
         {[...data.floors].sort((a, b) => b.level - a.level).map((floor) => {

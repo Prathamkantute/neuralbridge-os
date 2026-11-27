@@ -189,7 +189,7 @@ async function team(): Promise<{ staff: StaffView[]; ready: StaffView[]; manager
   return { staff: data.staff, ready, manager: data.primaryByAgent.orchestrator ?? "exe-coo" };
 }
 
-function roleText(s: StaffView): string {
+export function roleText(s: StaffView): string {
   return [
     `You are the ${s.title} in ${s.deptName} at NeuralBridge. Your duties: ${s.duties}`,
     "Do only your own step. Use only the register, the source files and earlier step outputs; never invent facts, numbers, dates or names.",
@@ -198,7 +198,7 @@ function roleText(s: StaffView): string {
 }
 
 /** An employee's role, plus its department's playbook and every lesson Pratham taught it. */
-async function trained(s: StaffView, base: string): Promise<string> {
+export async function trained(s: StaffView, base: string): Promise<string> {
   return [base, playbook(s.dept), lessonsText(await lessonsFor(s.id))].filter(Boolean).join("\n\n");
 }
 
@@ -222,7 +222,7 @@ export async function addNote(taskId: string, text: string): Promise<void> {
   await audit({ actor: operator(), action: "task.note", entity: "task", entityId: taskId, projectId: t.project_id });
 }
 
-function reviewerRole(s: StaffView): string {
+export function reviewerRole(s: StaffView): string {
   return [
     `You are the ${s.title} in ${s.deptName} at NeuralBridge, reviewing a colleague's work. You did not do it and have no stake in it.`,
     "Check it against every DONE WHEN item, the register and the brief. For code, also look for bugs, missing checks and security problems.",

@@ -51,3 +51,6 @@ next-env.d.ts
 
 # Old copies kept by Pratham, not part of the app
 /_to_delete/
+
+# Backups made by npm run backup (they hold client information)
+/backups/
