@@ -205,7 +205,18 @@ export const SCHEMA: string[] = [
     file TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_messages_task ON task_messages(task_id, id)`,
-  ...["provider_health", "route_decisions", "employee_status_log", "task_messages"].flatMap((t) => [
+  // What Pratham taught each employee. Append-only: a lesson is retired by a new row that points at it.
+  `CREATE TABLE IF NOT EXISTS employee_lessons (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    employee TEXT NOT NULL,
+    text TEXT NOT NULL,
+    task_id TEXT,
+    retires INTEGER,
+    by_who TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_lessons_employee ON employee_lessons(employee, id)`,
+  ...["provider_health", "route_decisions", "employee_status_log", "task_messages", "employee_lessons"].flatMap((t) => [
     `CREATE TRIGGER IF NOT EXISTS no_update_${t} BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only.'); END`,
     `CREATE TRIGGER IF NOT EXISTS no_delete_${t} BEFORE DELETE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only.'); END`,
   ]),

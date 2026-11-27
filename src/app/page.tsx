@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { officeTargets } from "@/lib/intake";
+import { OfficeBox } from "@/components/OfficeBox";
 import { all, today } from "@/lib/db";
 import { operator } from "@/lib/audit";
 import { attentionList, projectRows } from "@/lib/overview";
@@ -17,7 +19,7 @@ const KIND_LABEL: Record<string, string> = {
 
 export default async function Dashboard() {
   const { workflow, rows } = await projectRows();
-  const [attention, money] = await Promise.all([attentionList(rows), moneySummary()]);
+  const [attention, money, targets] = await Promise.all([attentionList(rows), moneySummary(), officeTargets()]);
   const runs = await all<{ agent: string; status: string; created_at: string; error: string | null; provider: string }>(
     "SELECT agent, status, created_at, error, provider FROM agent_runs ORDER BY created_at DESC LIMIT 6",
   );
@@ -48,6 +50,11 @@ export default async function Dashboard() {
         <Link href="/projects/new" className="btn btn-ghost">New lead</Link>
         <Link href="/billing/new?kind=invoice" className="btn">New invoice</Link>
       </PageTitle>
+
+      <section className="card mb-6" aria-label="Tell the office">
+        <h2 className="mb-2 text-sm font-semibold">Tell the office</h2>
+        <OfficeBox targets={targets} compact />
+      </section>
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi label="Open pipeline" value={shortINR(pipelineValue)} sub={`${open.length} deal${open.length === 1 ? "" : "s"}${noEstimate ? `, ${noEstimate} without a value` : ""}`} href="/pipeline" />

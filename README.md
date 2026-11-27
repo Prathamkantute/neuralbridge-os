@@ -146,6 +146,15 @@ Your dashboard and the approval desk on the Agent Floor list everything waiting 
 
 Limits today: reviewers read the work and the files it changed, but tests are not run yet (a sealed test room is the next milestone). Researcher and Developer work through Claude Code on your login, so they run only on tasks you started.
 
+## 2e3. Tell the office, notes and lessons
+
+**Tell the office** (top of the Dashboard, or the menu) is one box for everything. Type, or press **Speak** and talk; check the words, then send.
+- **New client or new project:** give the client and project names. They are created, your words are saved as the project's first file, and the COO plans the work.
+- **Work for a project:** a new task for the office.
+- **Note to a task in progress:** a change or an idea. The plan, every next step and every review must follow it; a newer note wins over the brief. To stop a task, use Cancel on its page.
+
+**Teaching employees.** The AI models are not retrained. Instead, each employee gets its department's playbook (`config/playbooks`) and every lesson you teach it, word for word, on every job. Teach from a task page ("Teach a lesson", for anyone who worked on it) or from the Company page (each employee's "Lessons and teach"). Retire a lesson there when it no longer applies; it stays in the history.
+
 ## 2f. The Agent Floor
 
 **NeuralBridge HQ.** The Agent Floor starts outside the tower: lit windows are floors where someone is working right now. **Enter the lobby** to walk into floor 1 (reception, waiting area, the delivery team). Press **Lift**, pick a floor, and the doors open on that floor's office. **Outside** takes you back out. Each floor keeps its own layout; use Edit room to change it.

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { createTaskAction } from "@/app/actions";
 
@@ -34,14 +34,22 @@ export function blip(kind: "type" | "chime" | "bell") {
 
 type Rec = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null };
 
+const noop = () => () => {};
+function speechCtor(): (new () => Rec) | undefined {
+  if (typeof window === "undefined") return undefined;
+  const w = window as unknown as Record<string, unknown>;
+  return (w.SpeechRecognition ?? w.webkitSpeechRecognition) as (new () => Rec) | undefined;
+}
+
 export function VoiceButton({ target }: { target: React.RefObject<HTMLTextAreaElement | null> }) {
   const [on, setOn] = useState(false);
   const rec = useRef<Rec | null>(null);
-  const w = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : null;
-  const Ctor = (w?.SpeechRecognition ?? w?.webkitSpeechRecognition) as (new () => Rec) | undefined;
-  if (!Ctor) return null;
+  // Known only in the browser; the server always renders nothing, so both agree on first paint.
+  const supported = useSyncExternalStore(noop, () => !!speechCtor(), () => false);
+  if (!supported) return null;
   const toggle = () => {
     if (on) return rec.current?.stop();
+    const Ctor = speechCtor()!;
     const r = new Ctor();
     r.lang = "en-IN";
     r.interimResults = false;

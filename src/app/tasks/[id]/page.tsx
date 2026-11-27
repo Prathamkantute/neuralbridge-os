@@ -10,14 +10,16 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { Badge, Markdown, PageTitle, StatusBadge, formatDate } from "@/components/ui";
 import {
   answerQuestionsAction, approvePlanAction, approveResultAction, cancelTaskAction, decideAction, replanAction, requestChangesAction, resumeTaskAction,
+  addNoteAction, teachAction,
 } from "@/app/actions";
+import { VoiceNote } from "@/components/VoiceNote";
 import { AgentFloor } from "@/components/AgentFloor";
 import { floorAgents } from "@/lib/floor-meta";
 import { isMockMode } from "@/lib/llm/config";
 
 const KIND_WORDS: Record<TaskMessage["kind"], string> = {
   brief: "Brief", plan: "Plan", question: "Question", answer: "Answer", handover: "Hand-over", review: "Review", fix_request: "Fix request",
-  escalation: "Needs you", decision: "Your decision", result: "Ready for you", change_request: "Changes wanted", approval: "Approved", meeting: "Boardroom",
+  escalation: "Needs you", decision: "Your decision", result: "Ready for you", change_request: "Changes wanted", approval: "Approved", meeting: "Boardroom", note: "Your note",
 };
 
 export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
@@ -36,6 +38,9 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
   const unpriced = runs.filter((r) => r.status === "done" && r.cost_usd == null).length;
   const lastQuestion = [...messages].reverse().find((m) => m.kind === "question");
   const result = [...messages].reverse().find((m) => m.kind === "result");
+  const noteOpen = ["planning", "plan_failed", "needs_answers", "awaiting_approval", "running", "needs_you", "interrupted"].includes(task.status);
+  // Everyone who worked on or reviewed this task can be taught a lesson from it.
+  const teamOnTask = [...new Set((plan?.steps ?? []).flatMap((st) => [st.employee, st.reviewer]).filter((x): x is string => !!x))];
 
   return (
     <>
@@ -229,6 +234,30 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
             <ActionForm action={cancelTaskAction} submit="Cancel task" variant="ghost">
               <input type="hidden" name="task_id" value={task.id} />
             </ActionForm>
+          )}
+          {noteOpen && (
+            <section className="card">
+              <h2 className="mb-1 text-lg font-semibold">Add a note or an idea</h2>
+              <p className="mb-3 text-sm text-ink-2">The plan, every next step and every review will follow it. Newer notes win over the brief.</p>
+              <ActionForm action={addNoteAction} submit="Send the note" variant="ghost" resetOnOk>
+                <input type="hidden" name="task_id" value={task.id} />
+                <VoiceNote name="text" placeholder="e.g. Use the client's blue logo, not the old one" />
+              </ActionForm>
+            </section>
+          )}
+          {teamOnTask.length > 0 && (
+            <section className="card">
+              <h2 className="mb-1 text-lg font-semibold">Teach a lesson</h2>
+              <p className="mb-3 text-sm text-ink-2">The employee follows it on every job from now on, not just this one. See and retire lessons on the Company page.</p>
+              <ActionForm action={teachAction} submit="Teach" variant="ghost" resetOnOk>
+                <input type="hidden" name="task_id" value={task.id} />
+                <select name="employee" className="field" required defaultValue="">
+                  <option value="" disabled>Who should learn this?</option>
+                  {teamOnTask.map((id) => <option key={id} value={id}>{who(id)}</option>)}
+                </select>
+                <VoiceNote name="text" placeholder="e.g. Always list exclusions in a scope document" />
+              </ActionForm>
+            </section>
           )}
           <section className="card text-sm">
             <h2 className="mb-2 text-lg font-semibold">Agent runs</h2>

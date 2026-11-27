@@ -20,6 +20,7 @@ const PATHS: Record<string, string> = {
   search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
   menu: "M3 6h18M3 12h18M3 18h18",
   plus: "M12 5v14M5 12h14",
+  mic: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3",
   close: "M18 6 6 18M6 6l12 12",
 };
 
@@ -34,7 +35,13 @@ export function Icon({ name, className = "h-4 w-4" }: { name: keyof typeof PATHS
 type NavItem = { href: string; label: string; icon: keyof typeof PATHS; count?: keyof ShellCounts };
 
 const NAV: { group: string; items: NavItem[] }[] = [
-  { group: "", items: [{ href: "/", label: "Dashboard", icon: "home", count: "approvals" }] },
+  {
+    group: "",
+    items: [
+      { href: "/", label: "Dashboard", icon: "home", count: "approvals" },
+      { href: "/office", label: "Tell the office", icon: "mic" },
+    ],
+  },
   {
     group: "Sales",
     items: [

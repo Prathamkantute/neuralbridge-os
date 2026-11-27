@@ -5,7 +5,9 @@ import { refresh } from "next/cache";
 import { createClient, createProject, approveGate, saveUpload } from "@/lib/workspace";
 import { addEntry, supersedeEntry, closeEntry, isEntryType } from "@/lib/register";
 import { startDocument, regenerate, saveManualEdit, recheck, approveVersion, rejectVersion } from "@/lib/docs/documents";
-import { createTask, replan, approveAndRun, resume, cancel, answerQuestions, decide, approveResult, requestChanges } from "@/lib/tasks/tasks";
+import { createTask, replan, approveAndRun, resume, cancel, answerQuestions, decide, approveResult, requestChanges, addNote } from "@/lib/tasks/tasks";
+import { briefTitle, parseTarget } from "@/lib/intake";
+import { retireLesson, teach } from "@/lib/lessons";
 import { pauseEmployee, resumeEmployee } from "@/lib/org-store";
 import { clearParameter, setParameter } from "@/lib/parameters";
 import { addAgent } from "@/lib/llm/manage";
@@ -473,5 +475,68 @@ export async function saveBusinessAction(_: ActionState, fd: FormData): Promise<
     for (const f of BUSINESS_FIELDS) if (fd.has(f.key)) values[f.key] = s(fd, f.key);
     const n = await saveBusinessSettings(values);
     return n ? `Saved ${n} change${n === 1 ? "" : "s"}.` : "Nothing changed.";
+  });
+}
+
+// ---------- tell the office (one box, typed or spoken) ----------
+
+/**
+ * New client or project: create them, save your words as the project's first file, and give the COO the brief.
+ * Existing project: a new task. Running task: a note that every later step and review must follow.
+ */
+export async function officeAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  let go = "";
+  const res = await guard(async () => {
+    const text = s(fd, "text");
+    if (text.length < 10) throw new Error("Say a little more about what you need.");
+    const target = parseTarget(s(fd, "target"));
+    if (!target) throw new Error("Pick what this is for.");
+    if (target.kind === "task") {
+      await addNote(target.id, text);
+      go = `/tasks/${target.id}`;
+      return;
+    }
+    const title = s(fd, "title") || briefTitle(text);
+    let projectId = target.kind === "project" ? target.id : "";
+    if (target.kind === "new") {
+      const projectName = s(fd, "project_name");
+      if (!projectName) throw new Error("Give the new project a name.");
+      let clientId = s(fd, "client_id");
+      if (!clientId || clientId === "new") {
+        const name = s(fd, "client_name");
+        if (!name) throw new Error("Give the new client a name, or pick an existing client.");
+        clientId = (await createClient({ name })).id;
+      }
+      const project = await createProject(clientId, { name: projectName, source: "Told to the office" });
+      projectId = project.id;
+      // Your own words become the project's first file, so every agent reads the same brief.
+      await saveUpload(projectId, new File([text], `brief-${new Date().toISOString().slice(0, 10)}.md`, { type: "text/markdown" }), "Brief from Pratham (Tell the office)");
+    }
+    go = `/tasks/${await createTask(projectId, title, text)}`;
+  });
+  if (res?.error) return res;
+  redirect(go);
+}
+
+export async function addNoteAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    await addNote(s(fd, "task_id"), s(fd, "text"));
+    return "Noted. Every step and review from now on will follow it.";
+  });
+}
+
+export async function teachAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    await teach(s(fd, "employee"), s(fd, "text"), s(fd, "task_id") || null);
+    return "Learned. This employee will follow it on every job from now on.";
+  });
+}
+
+export async function retireLessonAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const id = Number(s(fd, "lesson"));
+    if (!Number.isInteger(id) || id < 1) throw new Error("Lesson not found.");
+    await retireLesson(id);
+    return "Retired. It no longer goes into the prompt.";
   });
 }

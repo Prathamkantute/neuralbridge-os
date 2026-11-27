@@ -2,7 +2,9 @@ import Link from "next/link";
 import { hqData, loadOrg } from "@/lib/org-store";
 import { ActionForm } from "@/components/ActionForm";
 import { PageTitle, StatusBadge } from "@/components/ui";
-import { pauseEmployeeAction } from "@/app/actions";
+import { pauseEmployeeAction, retireLessonAction, teachAction } from "@/app/actions";
+import { allLessons } from "@/lib/lessons";
+import { VoiceNote } from "@/components/VoiceNote";
 import { all } from "@/lib/db";
 
 type Stats = { handovers: number; reviewsGiven: number; passes: number; fixes: number; questions: number };
@@ -50,6 +52,7 @@ export default async function CompanyPage() {
   const titleOf = (id: string | null) => (id ? data!.staff.find((s) => s.id === id)?.title ?? id : "You");
   const active = data.staff.filter((s) => s.active && !s.paused).length;
   const stats = await staffStats();
+  const lessons = await allLessons().catch(() => new Map());
 
   return (
     <>
@@ -97,6 +100,26 @@ export default async function CompanyPage() {
                       );
                     })()}
                     <p className="mt-1 text-xs text-ink-3">{s.active ? `Works through the ${s.agentLabel} agent (${s.provider}${s.model ? ` · ${s.model}` : ""}).` : "No agent yet."}</p>
+                    {s.active && (
+                      <details className="mt-2 rounded-md bg-paper-2 px-3 py-2 text-sm">
+                        <summary className="cursor-pointer font-semibold">Lessons ({lessons.get(s.id)?.length ?? 0}) and teach</summary>
+                        <p className="mt-1 text-xs text-ink-3">Given word for word on every job, with the {s.deptName} playbook. The model is not retrained; it is told.</p>
+                        <ul className="mt-2 space-y-1">
+                          {(lessons.get(s.id) ?? []).map((l: { id: number; text: string; at: string }) => (
+                            <li key={l.id} className="flex items-start justify-between gap-2">
+                              <span className="min-w-0">{l.text} <span className="text-xs text-ink-3">({l.at.slice(0, 10)})</span></span>
+                              <ActionForm action={retireLessonAction} submit="Retire" variant="ghost" className="shrink-0" confirm="Retire this lesson? It stays in the history.">
+                                <input type="hidden" name="lesson" value={l.id} />
+                              </ActionForm>
+                            </li>
+                          ))}
+                        </ul>
+                        <ActionForm action={teachAction} submit="Teach" variant="ghost" resetOnOk className="mt-2 space-y-2">
+                          <input type="hidden" name="employee" value={s.id} />
+                          <VoiceNote name="text" rows={2} placeholder="A lesson for every job from now on" />
+                        </ActionForm>
+                      </details>
+                    )}
                     {s.active && (
                       <ActionForm action={pauseEmployeeAction} submit={s.paused ? "Resume" : "Pause"} variant="ghost" className="mt-2 flex flex-wrap items-center gap-2">
                         <input type="hidden" name="employee" value={s.id} />
