@@ -263,7 +263,7 @@ export async function pauseEmployeeAction(_: ActionState, fd: FormData): Promise
 export async function cancelTaskAction(_: ActionState, fd: FormData): Promise<ActionState> {
   return guard(async () => {
     await cancel(s(fd, "task_id"));
-    return "Cancelled.";
+    return "Stopped. Nothing else runs on this task.";
   });
 }
 

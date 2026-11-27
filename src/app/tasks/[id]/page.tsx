@@ -230,8 +230,13 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
               </ActionForm>
             </section>
           )}
-          {!busy && task.status !== "cancelled" && task.status !== "done" && (
-            <ActionForm action={cancelTaskAction} submit="Cancel task" variant="ghost">
+          {task.status !== "cancelled" && task.status !== "done" && (
+            <ActionForm
+              action={cancelTaskAction}
+              submit={busy ? "Stop task" : "Cancel task"}
+              variant="ghost"
+              confirm={busy ? "Stop this task? The call already under way finishes, then nothing else runs. Plan again restarts it." : undefined}
+            >
               <input type="hidden" name="task_id" value={task.id} />
             </ActionForm>
           )}

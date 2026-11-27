@@ -148,13 +148,22 @@ function taskDir(projectFolderPath: string, taskId: string) {
   return ensureDir(path.join(projectFolderPath, "tasks", taskId));
 }
 
-async function update(id: string, fields: Partial<Pick<TaskRow, "status" | "plan" | "current_step" | "error" | "instruction">>) {
+/**
+ * A stopped (cancelled) task is final: a step still finishing in the background cannot write over it.
+ * Only "Plan again" reopens it (reopen: true).
+ */
+async function update(id: string, fields: Partial<Pick<TaskRow, "status" | "plan" | "current_step" | "error" | "instruction">>, opts: { reopen?: boolean } = {}) {
   const keys = Object.keys(fields) as (keyof typeof fields)[];
-  await run(`UPDATE tasks SET ${keys.map((k) => `${k}=?`).join(", ")}, updated_at=? WHERE id=?`, [
+  await run(`UPDATE tasks SET ${keys.map((k) => `${k}=?`).join(", ")}, updated_at=? WHERE id=?${opts.reopen ? "" : " AND status != 'cancelled'"}`, [
     ...keys.map((k) => (fields[k] ?? null) as string | number | null),
     now(),
     id,
   ]);
+}
+
+/** You pressed Stop. Checked before every step, fix round and review. */
+async function stopped(taskId: string): Promise<boolean> {
+  return (await getTask(taskId))?.status === "cancelled";
 }
 
 async function projectContext(projectId: string): Promise<string> {
@@ -283,7 +292,7 @@ export async function replan(taskId: string, instruction: string): Promise<void>
   const t = await getTask(taskId);
   if (!t) throw new Error("Task not found.");
   if (!["awaiting_approval", "plan_failed", "needs_answers", "done", "failed", "interrupted", "cancelled"].includes(t.status)) throw new Error("This task is busy.");
-  await update(taskId, { status: "planning", instruction: instruction.trim() || t.instruction, plan: null, error: null, current_step: 0 });
+  await update(taskId, { status: "planning", instruction: instruction.trim() || t.instruction, plan: null, error: null, current_step: 0 }, { reopen: true });
   await audit({ actor: operator(), action: "task.replan", entity: "task", entityId: taskId, projectId: t.project_id });
   void planInBackground(taskId);
 }
@@ -437,9 +446,12 @@ export async function resume(taskId: string): Promise<void> {
 export async function cancel(taskId: string): Promise<void> {
   const t = await getTask(taskId);
   if (!t) throw new Error("Task not found.");
-  if (t.status === "running") throw new Error("A running step cannot be stopped midway in v1. Wait for it to finish.");
-  await update(taskId, { status: "cancelled" });
-  await audit({ actor: operator(), action: "task.cancel", entity: "task", entityId: taskId, projectId: t.project_id });
+  if (t.status === "cancelled" || t.status === "done") throw new Error("This task has already ended.");
+  const busy = t.status === "running" || t.status === "planning";
+  await update(taskId, { status: "cancelled", error: busy ? "Stopped by Pratham. The call already under way finishes, then nothing else runs." : null });
+  await audit({ actor: operator(), action: "task.cancel", entity: "task", entityId: taskId, projectId: t.project_id, detail: { wasBusy: busy } });
+  const { manager } = await team().catch(() => ({ manager: "exe-coo" }));
+  await say(taskId, { from: "you", to: manager, kind: "decision", text: busy ? "Stop this task now." : "Cancel this task." });
 }
 
 // ---- running ----
@@ -475,9 +487,11 @@ async function runSteps(taskId: string) {
   };
   for (let i = 0; i < plan.steps.length; i++) {
     if (plan.stepState[i]?.status === "done") continue;
+    if (await stopped(taskId)) return;
     const outcome = plan.office ? await officeStep(ctx, i) : await agentStep(ctx, i);
     if (outcome !== "done") return;
   }
+  if (await stopped(taskId)) return;
   if (plan.office) await finish(ctx);
   else {
     await update(taskId, { status: "done" });
@@ -548,6 +562,7 @@ async function officeStep(ctx: Ctx, i: number): Promise<"done" | "stop"> {
   }
 
   for (;;) {
+    if (await stopped(t.id)) return "stop";
     st.status = "running";
     st.round = round;
     await save(ctx, { current_step: i + 1 });
@@ -593,6 +608,7 @@ async function officeStep(ctx: Ctx, i: number): Promise<"done" | "stop"> {
       text: `${round > 1 ? `Fixed version ${round}. ` : ""}${handover.slice(0, 1500)}${changed.length ? `\n\nFiles changed: ${changed.slice(0, 20).join(", ")}` : ""}${commit ? `\nSaved in the workspace history as ${commit}.` : ""}${testLine}`,
     });
 
+    if (await stopped(t.id)) return "stop";
     if (!reviewer && testProblem?.severity === "blocking") {
       await failStep(ctx, i, worker.id, testProblem.problem.split("\n")[0]);
       return "stop";
