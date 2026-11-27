@@ -40,6 +40,7 @@ export async function ProjectHeader({ project, active }: { project: Project; act
           { key: "tasks", label: "Agent tasks", href: `${base}/tasks` },
           { key: "live", label: "Live floor", href: `${base}/live` },
           { key: "files", label: "Files", href: `${base}/files` },
+          { key: "update", label: "Client update", href: `${base}/update` },
           { key: "activity", label: "Activity", href: `${base}/activity` },
         ]}
       />
