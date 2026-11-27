@@ -6,6 +6,8 @@ import { BUSINESS_FIELDS, getBusinessSettings } from "@/lib/business";
 import { ActionForm } from "@/components/ActionForm";
 import { Badge, Card, PageTitle } from "@/components/ui";
 import { DATA_DIR, CONFIG_DIR } from "@/lib/paths";
+import { currentBudget } from "@/lib/budget";
+import { notifyConfigured } from "@/lib/notify";
 import { addAgentAction, saveBusinessAction, testAgentAction } from "@/app/actions";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -36,6 +38,13 @@ export default async function SettingsPage() {
   const env = process.env as Record<string, string | undefined>;
   const biz = await getBusinessSettings();
   const ollama = await ollamaModels();
+  let budget: Awaited<ReturnType<typeof currentBudget>> | null = null;
+  let budgetError: string | null = null;
+  try {
+    budget = await currentBudget(null);
+  } catch (e) {
+    budgetError = e instanceof Error ? e.message : String(e);
+  }
 
   return (
     <>
@@ -162,6 +171,25 @@ export default async function SettingsPage() {
                 : "No prices set. Runs show tokens only. Add prices from each provider's price page to pricing_usd_per_million_tokens in agents.json."}
             </p>
             <p className="mt-2 text-xs text-ink-3">Claude Code runs report their own estimate.</p>
+            <p className="mt-3 text-sm text-ink-2">
+              Spent today (India time): <b>${budget ? budget.today.usd.toFixed(2) : "?"}</b>
+              {budget && budget.today.unpriced > 0 ? ` plus ${budget.today.unpriced} run(s) with no known price` : ""}.
+            </p>
+            <p className="mt-1 text-sm text-ink-2">
+              Limits (<code className="text-xs">config/budget.json</code>):{" "}
+              {budgetError ? <span className="text-bad">{budgetError}</span> : budget && (budget.caps.dailyUsd != null || budget.caps.perTaskUsd != null)
+                ? `$${budget.caps.dailyUsd ?? "no limit"} a day, $${budget.caps.perTaskUsd ?? "no limit"} a task.`
+                : <span className="text-warn">none set. Agents can spend without a limit. Set daily_usd and per_task_usd.</span>}
+            </p>
+            {budget?.block && <p className="mt-1 text-sm font-semibold text-bad">Agents are stopped: {budget.block}</p>}
+          </Card>
+
+          <Card title="Phone alerts">
+            <p className="text-sm text-ink-2">
+              {notifyConfigured()
+                ? "On. You get a Telegram message whenever something waits for you. It says only what kind of thing is waiting and links to it; no client details."
+                : "Off. Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env.local to get a Telegram message whenever something waits for you. Set NB_APP_URL to include a link."}
+            </p>
           </Card>
 
           <Card title="Storage">

@@ -1,0 +1,5 @@
+{
+  "_readme": "Spending limits for AI calls, in US dollars. Only Pratham sets these; null means no limit. daily_usd counts India-time days. per_task_usd counts every call made for one task (planning, work, reviews, meetings). When a limit is set and an earlier run has no known price, calls stop until you add prices in config/agents.json or raise the limit.",
+  "daily_usd": null,
+  "per_task_usd": null
+}

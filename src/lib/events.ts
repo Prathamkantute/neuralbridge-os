@@ -1,5 +1,6 @@
 import { all, now, one, run } from "./db";
 import type { WaitingKind } from "./floor-state";
+import { notifyWaiting } from "./notify";
 
 /**
  * Live agent activity. Every movement on the Agent Floor comes from one of these rows.
@@ -50,6 +51,10 @@ export async function emit(e: {
     );
   } catch {
     // Live display is best-effort. A failed event write must never break the real work.
+  }
+  if (e.type === "awaiting_approval") {
+    const kind = String(e.detail?.kind ?? "");
+    void notifyWaiting(kind, e.taskId ? `/tasks/${e.taskId}` : e.documentId ? `/documents` : null);
   }
 }
 

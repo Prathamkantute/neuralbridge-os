@@ -10,6 +10,7 @@ import type { AgentConfig, AgentName, CallInput, CallResult, Progress } from "./
 import { chooseModel, modelKey, tryInOrder, type DataClass, type RoutePlan, type RoutingPolicy } from "./router";
 import { logRoute, recentHealth, recordHealth } from "./health";
 import { staffFor } from "../org-store";
+import { currentBudget } from "../budget";
 
 export type RunContext = {
   projectId?: string | null;
@@ -48,6 +49,9 @@ async function planRoute(cfg: AgentConfig, system: string, user: string, ctx: Ru
   const cls = ctx.test ? null : (cfg.route ?? null);
   const policy = cls ? loadRouting() : null;
   const extra = policy && cls ? [...policy.classes[cls].candidates, ...(policy.classes[cls].publicExtra ?? [])] : [];
+  // Spending limits (config/budget.json). A limit that cannot be checked stops the call (fail closed).
+  const budget = ctx.test ? null : await currentBudget(ctx.taskId ?? null);
+  if (budget?.block) throw new Error(`The ${cfg.label ?? "AI"} agent cannot run: ${budget.block}`);
   const plan = chooseModel({
     cls,
     preferred: { provider: cfg.provider, model: cfg.model },
@@ -63,7 +67,7 @@ async function planRoute(cfg: AgentConfig, system: string, user: string, ctx: Ru
     outcomes: {},
     env: process.env as Record<string, string | undefined>,
     now: Date.now(),
-    budgetRemainingMicro: null,
+    budgetRemainingMicro: budget?.remainingMicro ?? null,
   });
   return { plan, dataClass, startedBy, cls };
 }

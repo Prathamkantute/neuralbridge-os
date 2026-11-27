@@ -34,6 +34,15 @@ async function open(): Promise<Client> {
     sql: "UPDATE tasks SET status='interrupted', error='The app stopped while this task was running. Resume it to continue from the failed step.', updated_at=? WHERE status='running'",
     args: [now()],
   });
+  await client.execute({
+    sql: "UPDATE agent_runs SET status='failed', error='The app stopped during this run.' WHERE status='running'",
+    args: [],
+  });
+  // Same for planning: nobody is planning it any more. Plan again picks it up.
+  await client.execute({
+    sql: "UPDATE tasks SET status='plan_failed', error='The app stopped while the manager was planning. Press Plan again.', updated_at=? WHERE status='planning'",
+    args: [now()],
+  });
   return client;
 }
 
