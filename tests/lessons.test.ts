@@ -1,12 +1,7 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nb-lessons-"));
-process.env.NB_DATA_DIR = tmp;
-delete process.env.DATABASE_URL;
-
+// The temporary data folder is set by tests/setup-env.ts, before any import.
 import { activeFrom, lessonsFor, lessonsText, playbook, retireLesson, teach, MAX_LESSONS, type LessonRow } from "../src/lib/lessons";
 import { briefTitle, parseTarget } from "../src/lib/intake";
 
