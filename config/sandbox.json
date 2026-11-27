@@ -1,0 +1,4 @@
+{
+  "_readme": "Docker images the app may use to run a project's tests (the project's nb-test.json names one). Only Pratham adds images here: a new image is a new tool. Tests run with no network, 2 GB memory and 2 CPUs. Empty list = tests never run, and any step with an nb-test.json gets a blocking 'tests could not run' problem.",
+  "allowed_images": []
+}
