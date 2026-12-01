@@ -67,3 +67,14 @@ export function parseStreamLine(line: string): { progress: Progress[]; result?: 
   }
   return { progress: [] };
 }
+
+/** The model that did the work: Claude Code also runs a small helper model, so pick the one with the most output. Pure, tested. */
+export function mainModel(usage: Record<string, unknown> | undefined): string | null {
+  let best: string | null = null;
+  let most = -1;
+  for (const [name, u] of Object.entries(usage ?? {})) {
+    const out = Number((u as { outputTokens?: number } | null)?.outputTokens ?? 0);
+    if (out > most) { most = out; best = name; }
+  }
+  return best;
+}

@@ -34,3 +34,11 @@ describe("Claude Code stream-json parser", () => {
     expect(describeTool("WebSearch", { query: "Tally Prime XML API" })).toBe("Searching the web: Tally Prime XML API");
   });
 });
+
+describe("which model did the work", () => {
+  it("picks the model with the most output, not the small helper listed first", async () => {
+    const { mainModel } = await import("../src/lib/llm/cli-stream");
+    expect(mainModel({ "claude-haiku-5-5": { outputTokens: 40 }, "claude-opus-5-5": { outputTokens: 6100 } })).toBe("claude-opus-5-5");
+    expect(mainModel(undefined)).toBeNull();
+  });
+});

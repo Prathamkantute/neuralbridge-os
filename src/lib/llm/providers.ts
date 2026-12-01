@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { parseStreamLine, type CliResult } from "./cli-stream";
+import { parseStreamLine, type CliResult, mainModel } from "./cli-stream";
 import type { AgentConfig, CallInput, CallResult } from "./types";
 import { PROVIDERS, type ProviderId } from "./catalog";
 import { ProviderError, parseRetryAfter } from "./router";
@@ -214,7 +214,7 @@ export async function callClaudeCli(cfg: AgentConfig, input: CallInput): Promise
       resolve({
         text: result.result ?? "",
         provider: "claude-cli",
-        model: Object.keys(result.modelUsage ?? {})[0] ?? cfg.model,
+        model: mainModel(result.modelUsage) ?? cfg.model,
         tokensIn: result.usage
           ? (result.usage.input_tokens ?? 0) + (result.usage.cache_creation_input_tokens ?? 0) + (result.usage.cache_read_input_tokens ?? 0)
           : null,
