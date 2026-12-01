@@ -704,7 +704,8 @@ async function boardroom(ctx: Ctx, i: number, worker: StaffView, reviewer: Staff
   const { t, plan } = ctx;
   const step = plan.steps[i];
   const lead = worker.manager ? ctx.staff.get(worker.manager) : undefined;
-  const chair = lead?.runsOn ? lead : ctx.staff.get(SENIOR_REVIEWER);
+  // The planner agent only writes plans, so a manager who runs on it does not chair; the senior reviewer does.
+  const chair = lead?.runsOn && lead.runsOn !== "orchestrator" ? lead : ctx.staff.get(SENIOR_REVIEWER);
   const seen = new Set<string>([chair?.id ?? ""]);
   const attendees = [worker, reviewer, lead].filter((s): s is StaffView => !!s?.runsOn && !seen.has(s.id) && !!seen.add(s.id));
   const opts = { projectId: t.project_id, taskId: t.id, stepIndex: i + 1, logDir: ctx.dir, startedBy: "ceo" as const, label: `Boardroom: ${step.title}` };

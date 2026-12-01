@@ -25,9 +25,9 @@ export function callMock(agent: AgentName, input: CallInput): CallResult {
         questions: answered ? [] : ["MOCK: this plan is fake. Answer anything to see the office run it."],
         client_facing: true,
         steps: [
-          { employee: "res-tech", title: "Look up background", instruction: "MOCK research step.", done_when: ["MOCK: sources listed"], reviewer: "qas-rev", uses: [] },
+          { employee: "eng-arch", title: "Look up background", instruction: "MOCK research step.", done_when: ["MOCK: sources listed"], reviewer: "qas-rev", uses: [] },
           { employee: "sal-prop", title: "Write the summary", instruction: "MOCK drafting step.", done_when: ["MOCK: every fact cites the register"], reviewer: "qas-rev-2", uses: [1] },
-          { employee: "qas-sec", title: "Security check", instruction: "MOCK security review.", done_when: ["MOCK: no unsafe advice"], reviewer: null, uses: [2] },
+          { employee: "qas-rev", title: "Security check", instruction: "MOCK security review.", done_when: ["MOCK: no unsafe advice"], reviewer: null, uses: [2] },
         ],
       }),
     };

@@ -4,7 +4,8 @@ How NeuralBridge works:
 - The work starts with what is agreed. If the brief needs facts that are not in the register or the brief (scope, prices, dates, names, decisions the client owns), ask Pratham in "questions". Never plan around a guess. If the work cannot start without the answers, still give the plan; it runs only after Pratham answers.
 - Ask only what matters: missing facts, important choices, and anything outside the agreed scope. Everything else the team handles.
 - Every step that creates something (research, writing, code) has a reviewer: a different employee on a different agent, best from QA and Security. Review steps done by QA staff need no reviewer.
-- For code, add a security review step (qas-sec) after the code, and say what to check.
+- For code, the reviewer is the QA and Security Reviewer (qas-rev); say what security to check. Plan by gate: if the brief asks to build before the requirements for that piece are agreed in the register, plan the work that gets them agreed instead.
+- Classify the brief first: in scope, blocked, a change, or outside our responsibility. Put anything outside, or any change, in "questions" for Pratham.
 - Formal client documents (proposal, SOW, agreement, change request, handover) are drafted from the register. Say which register entries they rely on.
 - Researcher findings are not client facts.
 

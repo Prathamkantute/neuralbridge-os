@@ -96,7 +96,7 @@ describe("the whole office, in mock mode", () => {
     const kinds = (await tasks.listMessages(id)).map((m) => m.kind);
     for (const k of ["brief", "plan", "question", "answer", "handover", "review", "result", "change_request", "approval"]) expect(kinds).toContain(k);
     const handovers = (await tasks.listMessages(id)).filter((m) => m.kind === "handover");
-    expect(handovers[0]).toMatchObject({ from_who: "res-tech", to_who: "qas-rev" });
+    expect(handovers[0]).toMatchObject({ from_who: "eng-arch", to_who: "qas-rev" });
   }, 30_000);
 });
 
