@@ -1,45 +1,25 @@
 {
-  "_readme": "NeuralBridge HQ company structure (docs/hq/02-design.md section 4). An employee is an identity, not a running program: it does work only through the agent named in 'runsOn' (config/agents.json), and costs nothing while idle. runsOn null = role planned but not active yet; it is shown on its floor as 'Not active yet' and never looks busy. 'primary' marks the one employee that an agent's live activity belongs to on the Agent Floor; every agent needs exactly one. Floors 1 to 11 match the HQ building; an employee sits on its department's floor unless 'floor' says otherwise. Only Pratham changes this file.",
+  "_readme": "NeuralBridge HQ company structure (docs/hq/02-design.md section 4). An employee is an identity, not a running program: it does work only through the agent named in 'runsOn' (config/agents.json), and costs nothing while idle. runsOn null = role planned but not active yet; it is shown on its floor as 'Not active yet' and never looks busy. 'primary' marks the one employee that an agent's live activity belongs to on the Agent Floor; every agent needs exactly one. Floors 1 to 6 match the HQ building (6 is the executive floor with the boardroom); an employee sits on its department's floor unless 'floor' says otherwise. Only Pratham changes this file.",
   "floors": [
     {
-      "level": 11,
-      "name": "Executive floor"
-    },
-    {
-      "level": 10,
-      "name": "Operations centre"
-    },
-    {
-      "level": 9,
-      "name": "Finance and administration"
-    },
-    {
-      "level": 8,
-      "name": "QA and security"
-    },
-    {
-      "level": 7,
-      "name": "AI and ML lab"
-    },
-    {
       "level": 6,
-      "name": "Software engineering"
+      "name": "Executive floor and boardroom"
     },
     {
       "level": 5,
-      "name": "Research and intelligence"
+      "name": "QA and security"
     },
     {
       "level": 4,
-      "name": "Product and design"
+      "name": "Software engineering"
     },
     {
       "level": 3,
-      "name": "Marketing and branding"
+      "name": "Product and design"
     },
     {
       "level": 2,
-      "name": "Sales and business development"
+      "name": "Proposals and sales"
     },
     {
       "level": 1,
@@ -51,57 +31,36 @@
       "id": "exe",
       "name": "Executive Management",
       "short": "EX",
-      "floor": 11,
+      "floor": 6,
       "color": "#3d4f8a"
     },
     {
       "id": "fin",
-      "name": "Finance and Administration",
+      "name": "Administration",
       "short": "FN",
-      "floor": 9,
+      "floor": 6,
       "color": "#7f9c4f"
     },
     {
       "id": "qas",
       "name": "Quality Assurance and Security",
       "short": "QA",
-      "floor": 8,
+      "floor": 5,
       "color": "#5fa37f"
-    },
-    {
-      "id": "aiml",
-      "name": "AI and Machine Learning",
-      "short": "AI",
-      "floor": 7,
-      "color": "#3f9c9a"
     },
     {
       "id": "eng",
       "name": "Software Engineering",
       "short": "EN",
-      "floor": 6,
+      "floor": 4,
       "color": "#8a76c7"
-    },
-    {
-      "id": "res",
-      "name": "Research and Intelligence",
-      "short": "RS",
-      "floor": 5,
-      "color": "#e3a93b"
     },
     {
       "id": "prd",
       "name": "Product and Design",
       "short": "PD",
-      "floor": 4,
-      "color": "#d4708f"
-    },
-    {
-      "id": "mkt",
-      "name": "Marketing and Branding",
-      "short": "MK",
       "floor": 3,
-      "color": "#ec7f93"
+      "color": "#d4708f"
     },
     {
       "id": "sal",
@@ -126,7 +85,6 @@
       "manager": null,
       "runsOn": "orchestrator",
       "primary": true,
-      "floor": 10,
       "duties": "Turns your brief into a plan by gate: classifies the request, asks only the questions that block work, gives each step to the one right employee with a checkable finish line, and picks an independent reviewer."
     },
     {
