@@ -241,6 +241,8 @@ You can also edit `config/agents.json` directly. `orchestrator`, `drafter` and `
 
 ## 4. AI providers and models
 
+**Runs on your Claude subscription.** With no API keys, the COO, writers and checkers run through Claude Code on this laptop, on your Claude plan (no per-token bill; it uses your plan limits). The Claude app does not need to be open; Claude Code only needs to be signed in: open a terminal, run `claude`, and sign in once. It runs only for work you start (a brief, a document, a recheck). When you add an Anthropic API key, the key is used first and your subscription becomes the backup. The second reviewer (Google Gemini) still needs its own key.
+
 Each job goes to the provider best at it. Set the keys in `.env.local`; **Settings** shows which agents can run and why not.
 
 | Agent | Default | Why |

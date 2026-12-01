@@ -35,10 +35,13 @@ export type RunContext = {
   employee?: string;
 };
 
+/** Claude Code settings for an agent that is not a Claude Code agent but falls back to it: it may read, never edit. */
+const TEXT_ONLY_CLI = { allowed_tools: "Read,Glob,Grep", permission_mode: "dontAsk", timeout_minutes: 20 } as const;
+
 function callProvider(cfg: AgentConfig, input: CallInput): Promise<CallResult> {
   if (cfg.provider === "anthropic") return callAnthropic(cfg, input);
   if (cfg.provider === "gemini") return callGemini(cfg, input);
-  if (cfg.provider === "claude-cli") return callClaudeCli(cfg, input);
+  if (cfg.provider === "claude-cli") return callClaudeCli(cfg.cli ? cfg : { ...cfg, cli: { ...TEXT_ONLY_CLI } }, input);
   return callOpenAICompatible(cfg.provider, cfg, input);
 }
 

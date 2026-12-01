@@ -290,6 +290,8 @@ async function generateInBackground(
       projectId: project.id,
       documentId: doc.id,
       logDir: path.join(doc.folder, "runs"),
+      // Only Pratham starts a draft (Start or Regenerate), so it may run on his Claude subscription.
+      startedBy: "ceo",
       label: `Drafting: ${doc.title} v${version.version}`,
     });
     const assembled = assembleDocument(template, doc.title, stripFence(res.text));
@@ -388,6 +390,8 @@ export async function checkVersion(versionId: string): Promise<CheckReport> {
         projectId: project.id,
         documentId: doc.id,
         logDir: path.join(doc.folder, "runs"),
+        // Checks run only after Pratham's own action (a draft he started, Recheck, or his edit).
+        startedBy: "ceo",
         label: `${label}: ${doc.title} v${version.version}`,
       });
       const parsed = AiIssues.safeParse(extractJson(res.text));

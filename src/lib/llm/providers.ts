@@ -202,7 +202,13 @@ export async function callClaudeCli(cfg: AgentConfig, input: CallInput): Promise
         return;
       }
       if (result.is_error || code !== 0) {
-        reject(new Error(`Claude Code reported an error: ${(result.result ?? err).slice(0, 800)}`));
+        const why = (result.result ?? err).slice(0, 800);
+        // A signed-out Claude Code is the most common failure; say how to fix it in plain words.
+        if (/authenticat|oauth|log ?in|sign ?in/i.test(why)) {
+          reject(new Error(`Claude Code is signed out on this laptop. Open a terminal, run "claude", sign in with your Claude account, then try again. (${why.slice(0, 200)})`));
+          return;
+        }
+        reject(new Error(`Claude Code reported an error: ${why}`));
         return;
       }
       resolve({
