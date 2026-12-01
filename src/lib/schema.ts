@@ -251,6 +251,19 @@ export const SCHEMA: string[] = [
     BEGIN SELECT RAISE(ABORT, 'Tasks are never deleted. Cancel them instead.'); END`,
   `CREATE TRIGGER IF NOT EXISTS no_delete_runs BEFORE DELETE ON agent_runs
     BEGIN SELECT RAISE(ABORT, 'Agent runs are never deleted.'); END`,
+  // A gate recorded by mistake is withdrawn by a new row, never deleted. Append-only like the approvals.
+  `CREATE TABLE IF NOT EXISTS gate_withdrawals (
+    id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(id),
+    gate TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    withdrawn_by TEXT NOT NULL,
+    withdrawn_at TEXT NOT NULL
+  )`,
+  `CREATE TRIGGER IF NOT EXISTS no_delete_gate_withdrawals BEFORE DELETE ON gate_withdrawals
+    BEGIN SELECT RAISE(ABORT, 'Gate withdrawals are never deleted.'); END`,
+  `CREATE TRIGGER IF NOT EXISTS no_update_gate_withdrawals BEFORE UPDATE ON gate_withdrawals
+    BEGIN SELECT RAISE(ABORT, 'Gate withdrawals are permanent.'); END`,
   `CREATE TRIGGER IF NOT EXISTS no_delete_gates BEFORE DELETE ON gate_approvals
     BEGIN SELECT RAISE(ABORT, 'Gate approvals are never deleted.'); END`,
   `CREATE TRIGGER IF NOT EXISTS no_update_gates BEFORE UPDATE ON gate_approvals

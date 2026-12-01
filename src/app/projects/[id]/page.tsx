@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { Badge, Card, Empty, Facts, formatDate, formatDay } from "@/components/ui";
 import { Money } from "@/components/business-ui";
 import { gateStatus, listGateApprovals } from "@/lib/workspace";
-import { nextGate } from "@/lib/gates";
+import { lastClearedGate, nextGate } from "@/lib/gates";
 import { listEntries } from "@/lib/register";
 import { CHANGE_ID, LOST, finalStage, projectWorkflow, stageById, stageIndex, type ItemStatus } from "@/lib/workflow";
 import { listBills } from "@/lib/billing/billing";
@@ -14,6 +14,7 @@ import { formatINR } from "@/lib/billing/money";
 import {
   addFollowupAction,
   approveGateAction,
+  withdrawGateAction,
   completeFollowupAction,
   moveStageAction,
   tickItemAction,
@@ -39,6 +40,7 @@ export default async function ProjectOverview({ params }: PageProps<"/projects/[
   const { workflow, current, status, history } = wf;
   const approvals = await listGateApprovals(id);
   const gates = gateStatus(approvals);
+  const lastCleared = lastClearedGate(approvals.map((a) => a.gate));
   const upcoming = nextGate(approvals.map((a) => a.gate));
   const entries = (await listEntries(id)).filter((e) => e.status === "active");
   const bills = await listBills({ projectId: id });
@@ -257,6 +259,16 @@ export default async function ProjectOverview({ params }: PageProps<"/projects/[
                 </li>
               ))}
             </ol>
+            {lastCleared && (
+              <details className="mt-4 rounded-lg border border-line p-3">
+                <summary className="cursor-pointer text-sm font-semibold">Withdraw {lastCleared.id} (recorded by mistake)</summary>
+                <ActionForm action={withdrawGateAction} submit={`Withdraw ${lastCleared.id}`} variant="ghost" className="mt-3 space-y-3" confirm={`Withdraw ${lastCleared.id}? The approval and this withdrawal both stay in the history.`}>
+                  <input type="hidden" name="project_id" value={project.id} />
+                  <input type="hidden" name="gate" value={lastCleared.id} />
+                  <input name="reason" required minLength={10} className="field" placeholder="Why, e.g. recorded by mistake; the client has not accepted this yet" />
+                </ActionForm>
+              </details>
+            )}
             {upcoming && (
               <details className="mt-4 rounded-lg border border-line p-3">
                 <summary className="cursor-pointer text-sm font-semibold">Record {upcoming.id} approval</summary>

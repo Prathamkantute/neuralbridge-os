@@ -35,6 +35,20 @@ export const GATES = [
 export type GateId = (typeof GATES)[number]["id"];
 
 /** The next gate to clear is the first one without an approval. Gates are cleared in order. */
+/**
+ * Which gate approvals still stand. An approval stops counting once a withdrawal of the same gate is recorded at or
+ * after it; approving the gate again later counts again. Pure, tested.
+ */
+export function effectiveGates<A extends { gate: string; approved_at: string }>(approvals: A[], withdrawals: { gate: string; withdrawn_at: string }[]): A[] {
+  return approvals.filter((a) => !withdrawals.some((w) => w.gate === a.gate && w.withdrawn_at >= a.approved_at));
+}
+
+/** The gate that may be withdrawn now: the highest one still cleared (gates come off in reverse order). Pure, tested. */
+export function lastClearedGate(cleared: string[]): (typeof GATES)[number] | null {
+  for (let i = GATES.length - 1; i >= 0; i--) if (cleared.includes(GATES[i].id)) return GATES[i];
+  return null;
+}
+
 export function nextGate(approvedGateIds: string[]): (typeof GATES)[number] | null {
   for (const g of GATES) if (!approvedGateIds.includes(g.id)) return g;
   return null;

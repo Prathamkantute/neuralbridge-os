@@ -5,7 +5,7 @@ import { CONFIG_DIR } from "./paths";
 import { all, newId, now, one, run, today } from "./db";
 import { audit, operator } from "./audit";
 import { balanceDue } from "./billing/money";
-import { GATES } from "./gates";
+import { GATES, effectiveGates } from "./gates";
 
 // ---------- the workflow definition (config/workflow.json) ----------
 
@@ -288,7 +288,10 @@ export async function projectFacts(projectId: string): Promise<ProjectFacts> {
     "SELECT to_stage, moved_at FROM stage_moves WHERE project_id=? ORDER BY moved_at DESC, rowid DESC LIMIT 1",
     [projectId],
   );
-  const gates = await all<{ gate: string }>("SELECT gate FROM gate_approvals WHERE project_id=?", [projectId]);
+  const gates = effectiveGates(
+    await all<{ gate: string; approved_at: string }>("SELECT gate, approved_at FROM gate_approvals WHERE project_id=?", [projectId]),
+    await all<{ gate: string; withdrawn_at: string }>("SELECT gate, withdrawn_at FROM gate_withdrawals WHERE project_id=?", [projectId]),
+  );
   const cleared = gates.map((g) => g.gate);
   const nextGate = GATES.find((g) => !cleared.includes(g.id))?.id ?? null;
   const bills = await all<{ kind: string; status: string; total_paise: number; paid: number; issue_date: string | null }>(

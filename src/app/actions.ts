@@ -2,7 +2,7 @@
 
 import { redirect, unstable_rethrow } from "next/navigation";
 import { refresh } from "next/cache";
-import { createClient, createProject, approveGate, saveUpload } from "@/lib/workspace";
+import { createClient, createProject, approveGate, saveUpload, withdrawGate } from "@/lib/workspace";
 import { addEntry, supersedeEntry, closeEntry, isEntryType } from "@/lib/register";
 import { startDocument, regenerate, saveManualEdit, recheck, approveVersion, rejectVersion } from "@/lib/docs/documents";
 import { createTask, replan, approveAndRun, resume, cancel, answerQuestions, decide, approveResult, requestChanges, addNote } from "@/lib/tasks/tasks";
@@ -77,6 +77,13 @@ export async function createProjectAction(_: ActionState, fd: FormData): Promise
   });
   if (res?.error) return res;
   redirect(`/projects/${id}`);
+}
+
+export async function withdrawGateAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return guard(async () => {
+    await withdrawGate(s(fd, "project_id"), s(fd, "gate"), s(fd, "reason"));
+    return `Gate ${s(fd, "gate")} withdrawn. The record and the reason are kept.`;
+  });
 }
 
 export async function approveGateAction(_: ActionState, fd: FormData): Promise<ActionState> {

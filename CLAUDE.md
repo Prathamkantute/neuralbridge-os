@@ -7,7 +7,7 @@ This is NeuralBridge's internal system for client work. A mistake here can end u
 ## Never break these
 
 1. **The register is the only source of facts.** Agents must not receive client "facts" from anywhere else. Prompts load the register through `registerAsText()`.
-2. **History is append-only.** The database has triggers that refuse deletes and edits on `register_entries` text, `document_versions`, `audit_log`, `agent_events`, `provider_health`, `route_decisions`, `employee_status_log`, `task_messages`, `employee_lessons`, `project_parameters`, `stage_moves`, `checklist_ticks`, `business_settings`, `payments`, issued `bills` and their `bill_lines`, and `followups` text. Never drop or bypass these triggers. Changes are new rows: supersede, close, clear, or create a new version.
+2. **History is append-only.** The database has triggers that refuse deletes and edits on `register_entries` text, `document_versions`, `audit_log`, `agent_events`, `provider_health`, `route_decisions`, `employee_status_log`, `task_messages`, `employee_lessons`, `gate_approvals`, `gate_withdrawals`, `project_parameters`, `stage_moves`, `checklist_ticks`, `business_settings`, `payments`, issued `bills` and their `bill_lines`, and `followups` text. Never drop or bypass these triggers. Changes are new rows: supersede, close, clear, or create a new version.
 3. **Fail closed.** If a check cannot run, record a blocking issue. Never treat "could not check" as "passed".
 4. **No invented values.** Unknown business values are `{parameter}` tokens or `[TO CONFIRM: ...]`. Never add a default number to make something work.
 5. **Fixed template sections are inserted by code, never by the model.** See `assembleDocument()` in `src/lib/docs/templates.ts`.

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { all, one, run, newId, now } from "./db";
 import { audit, operator } from "./audit";
 import { ensureDir, projectDir, slugify, dataPath } from "./paths";
-import { GATES, nextGate } from "./gates";
+import { GATES, effectiveGates, lastClearedGate, nextGate } from "./gates";
 import { GSTIN_RE } from "./business";
 
 export type Client = {
@@ -130,8 +130,25 @@ export async function createProject(
 
 // ---------- gates ----------
 
+/** Gate approvals that still stand (withdrawn ones are left out; both stay in the history). */
 export async function listGateApprovals(projectId: string): Promise<GateApproval[]> {
-  return all<GateApproval>("SELECT * FROM gate_approvals WHERE project_id=? ORDER BY approved_at", [projectId]);
+  const [approvals, withdrawals] = await Promise.all([
+    all<GateApproval>("SELECT * FROM gate_approvals WHERE project_id=? ORDER BY approved_at", [projectId]),
+    all<{ gate: string; withdrawn_at: string }>("SELECT gate, withdrawn_at FROM gate_withdrawals WHERE project_id=?", [projectId]),
+  ]);
+  return effectiveGates(approvals, withdrawals);
+}
+
+/** Withdraw the highest cleared gate, for example one recorded by mistake. A new row with a reason; nothing is deleted. */
+export async function withdrawGate(projectId: string, gate: string, reason: string): Promise<void> {
+  if (reason.trim().length < 10) throw new Error("Say why the gate is withdrawn (at least 10 characters). It is kept permanently.");
+  const last = lastClearedGate((await listGateApprovals(projectId)).map((a) => a.gate));
+  if (!last) throw new Error("No gate is cleared on this project.");
+  if (last.id !== gate) throw new Error(`Gates are withdrawn from the top down. The gate to withdraw now is ${last.id}, not ${gate}.`);
+  await run("INSERT INTO gate_withdrawals (id, project_id, gate, reason, withdrawn_by, withdrawn_at) VALUES (?,?,?,?,?,?)", [
+    newId(), projectId, gate, reason.trim(), operator(), now(),
+  ]);
+  await audit({ actor: operator(), action: "gate.withdraw", entity: "project", entityId: projectId, projectId, detail: { gate, reason } });
 }
 
 export async function approveGate(projectId: string, gate: string, approver: string, evidence: string): Promise<void> {
