@@ -1,0 +1,17 @@
+{
+  "name": "neuralbridge",
+  "version": "0.2.0",
+  "description": "NeuralBridge's client-engagement working model: scope-boundary enforcement, phase-gated incremental delivery, a controlled project register, unconfirmed-value and money discipline, the AI office operating model, and eight delivery specialists.",
+  "author": {
+    "name": "Pratham Kantute, NeuralBridge"
+  },
+  "keywords": [
+    "consulting",
+    "client-engagement",
+    "requirements",
+    "scope-boundary",
+    "delivery-gates",
+    "billing-integrity"
+  ],
+  "license": "UNLICENSED"
+}
