@@ -17,3 +17,10 @@ ASK BEFORE BUILDING (one message, then stop)
 - Data: the opening position on switch-over day and its source; which existing system stays and which side owns each record; three real documents (purchase bill, sales invoice, statement) to use as test fixtures.
 - People: the roles, what each may do and what each is limited to; if the software records location or working hours, have staff been told and given written consent (the client's legal exposure, settled before code).
 - Nothing an answer would change is built before the answer arrives.
+
+FROM REAL USE (December 2026)
+- An approval, a gate, or anything marked cannot be undone is Pratham's alone, one at a time. Never record it for him, never in bulk.
+- Client information goes only to AI providers cleared for it. A free tier that may train on inputs is never used for client work.
+- Every permanent record is corrected by a new record (reversal, cancellation, withdrawal with a reason), never by editing or deleting.
+- Tests and trials run on a throwaway copy of the data, never on the live database.
+- Keys and passwords never appear in code, documents, logs or loose files. If you see one, report it.

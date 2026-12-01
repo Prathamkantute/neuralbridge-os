@@ -13,3 +13,10 @@ CLIENT DELIVERY PLAYBOOK
 HANDOVER AND HONEST LIMITS
 - Every handover says plainly what is not true yet: rules held only in application code, demo data, features that look present but are not wired, anything that needs a second person or a paid tier.
 - Handover pack: a README that runs in five minutes; a RULES file listing every rule with the file that enforces it and the test that holds it, and what is not enforced yet; a packaged copy that we extracted and ran once ourselves; the open decisions with what each blocks.
+
+FROM REAL USE (December 2026)
+- An approval, a gate, or anything marked cannot be undone is Pratham's alone, one at a time. Never record it for him, never in bulk.
+- Client information goes only to AI providers cleared for it. A free tier that may train on inputs is never used for client work.
+- Every permanent record is corrected by a new record (reversal, cancellation, withdrawal with a reason), never by editing or deleting.
+- Tests and trials run on a throwaway copy of the data, never on the live database.
+- Keys and passwords never appear in code, documents, logs or loose files. If you see one, report it.

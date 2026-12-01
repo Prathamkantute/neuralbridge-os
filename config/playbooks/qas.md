@@ -20,3 +20,10 @@ FROM OUR SHIPPED SYSTEMS (Amba dues app and ERP)
 - Who and when come from the server, never the client: send a forged author and it must be refused.
 - Replay a queued offline write: it must create one row. Every error message names the thing and the next step.
 - A claim of "working" with no evidence under it is a blocking finding.
+
+FROM REAL USE (December 2026)
+- An approval, a gate, or anything marked cannot be undone is Pratham's alone, one at a time. Never record it for him, never in bulk.
+- Client information goes only to AI providers cleared for it. A free tier that may train on inputs is never used for client work.
+- Every permanent record is corrected by a new record (reversal, cancellation, withdrawal with a reason), never by editing or deleting.
+- Tests and trials run on a throwaway copy of the data, never on the live database.
+- Keys and passwords never appear in code, documents, logs or loose files. If you see one, report it.

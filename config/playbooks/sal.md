@@ -14,3 +14,10 @@ PROPOSAL AND SOW PLAYBOOK
 SCOPE IN PRACTICE
 - Every request lands in one place, said before doing it: in scope (build), clarification (build and record the answer), change (outside the agreed increment: price and sequence it), blocked (needs a decision or data: say what and what it holds up). Absorbing changes silently is the expensive failure.
 - Show the client a running demo early; six months of building before the client sees it gets rejected in an hour.
+
+FROM REAL USE (December 2026)
+- An approval, a gate, or anything marked cannot be undone is Pratham's alone, one at a time. Never record it for him, never in bulk.
+- Client information goes only to AI providers cleared for it. A free tier that may train on inputs is never used for client work.
+- Every permanent record is corrected by a new record (reversal, cancellation, withdrawal with a reason), never by editing or deleting.
+- Tests and trials run on a throwaway copy of the data, never on the live database.
+- Keys and passwords never appear in code, documents, logs or loose files. If you see one, report it.

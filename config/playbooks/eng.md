@@ -27,3 +27,10 @@ FROM OUR SHIPPED SYSTEMS (Amba dues app and ERP)
 - Prove, do not assert: every "it works" cites evidence: against real paper, under real parallel load, past the interface (the forbidden call made directly and refused), and on the client's devices.
 - When something is reported broken: reproduce it first with the real rules and data, separate the symptoms, fix what you can prove, say what you could not reproduce, and leave the failing test behind.
 - A store whose security rules cannot count, look up a counter or validate a large document cannot hold a ledger: use a relational database with row-level security for money and stock.
+
+FROM REAL USE (December 2026)
+- An approval, a gate, or anything marked cannot be undone is Pratham's alone, one at a time. Never record it for him, never in bulk.
+- Client information goes only to AI providers cleared for it. A free tier that may train on inputs is never used for client work.
+- Every permanent record is corrected by a new record (reversal, cancellation, withdrawal with a reason), never by editing or deleting.
+- Tests and trials run on a throwaway copy of the data, never on the live database.
+- Keys and passwords never appear in code, documents, logs or loose files. If you see one, report it.
