@@ -30,9 +30,10 @@
       "critical": true
     },
     "cross_checker": {
-      "description": "Second, independent check of a document by a different AI company (Google). Runs automatically after the main check when it is set up. Not for writing.",
+      "description": "Second, independent check. Tries Google Gemini (paid only, for client work), then Groq (free key), then Claude on your subscription. Not for writing.",
       "provider": "gemini",
       "model": "gemini-3.8-flash",
+      "route": "R6",
       "max_tokens": 16000,
       "prompt": "prompts/checker.md",
       "label": "Second checker"

@@ -7,7 +7,7 @@
     "R3": { "label": "Client documents: proposals, SOWs", "candidates": ["anthropic:claude-sonnet-5-5", "gemini:gemini-3.8-flash", "claude-cli:sonnet"], "minTierCritical": 3 },
     "R4": { "label": "Code", "candidates": ["anthropic:claude-sonnet-5-5", "openai:gpt-6.1-terra", "claude-cli:sonnet"], "minTierCritical": 4 },
     "R5": { "label": "Reasoning: plans, architecture, analysis", "candidates": ["anthropic:claude-sonnet-5-5", "gemini:gemini-3.1-pro-preview", "claude-cli:opus"], "minTierCritical": 4 },
-    "R6": { "label": "Premium: critical reviews and decisions", "candidates": ["anthropic:claude-opus-5-5", "gemini:gemini-4-argon", "claude-cli:opus"], "minTierCritical": 5 },
+    "R6": { "label": "Premium: critical reviews and decisions", "candidates": ["anthropic:claude-opus-5-5", "gemini:gemini-4-argon", "groq:openai/gpt-oss-120b", "claude-cli:opus"], "minTierCritical": 5 },
     "R7": { "label": "Web research (no API adapter yet; Claude Code only when you start it)", "candidates": [], "minTierCritical": 4 }
   }
 }

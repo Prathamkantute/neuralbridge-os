@@ -22,3 +22,17 @@ describe("running on your Claude subscription", () => {
     expect(keys(base({ env: { ANTHROPIC_API_KEY: "k" } }))).toEqual(["anthropic:claude-opus-5-5", "claude-cli:opus"]);
   });
 });
+
+describe("the second reviewer", () => {
+  const second = (env: Record<string, string>) =>
+    keys(base({ preferred: { provider: "gemini", model: "gemini-3.8-flash" }, critical: false, env }));
+  it("never sends client work to free Gemini; uses your subscription instead", () => {
+    expect(second({ GEMINI_API_KEY: "k" })).toEqual(["claude-cli:opus"]);
+  });
+  it("uses Groq (a different company, free key) before Claude when the key is set", () => {
+    expect(second({ GEMINI_API_KEY: "k", GROQ_API_KEY: "k" })).toEqual(["groq:openai/gpt-oss-120b", "claude-cli:opus"]);
+  });
+  it("Groq is never used for the critical main check", () => {
+    expect(keys(base({ env: { GROQ_API_KEY: "k" } }))).toEqual(["claude-cli:opus"]);
+  });
+});
