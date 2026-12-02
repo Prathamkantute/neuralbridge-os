@@ -206,8 +206,7 @@ export async function callClaudeCli(cfg: AgentConfig, input: CallInput): Promise
         // A signed-out Claude Code is the most common failure; say how to fix it in plain words.
         // Your Claude plan ran out for now: say so plainly, with the reset time Claude Code gives.
         if (/hit your .*limit|usage limit|out of usage credits/i.test(why)) {
-          const reset = /resets ([^·
-]+)/i.exec(why)?.[1]?.trim();
+          const reset = /resets ([^·\n]+)/i.exec(why)?.[1]?.trim();
           reject(new Error(`Your Claude plan usage limit was reached${reset ? `; it resets ${reset}` : ""}. Press Resume on the task after that. Finished steps are kept.`));
           return;
         }
